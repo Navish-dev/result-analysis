@@ -1,0 +1,14 @@
+{
+  "name": "gradebook-parsers",
+  "private": true,
+  "scripts": {
+    "bundle": "node bundle.mjs"
+  },
+  "dependencies": {
+    "papaparse": "5.7.2",
+    "read-excel-file": "9.3.28"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

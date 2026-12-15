@@ -1,0 +1,56 @@
+"""Exercise the rendered offline report using synthetic, multi-sheet results."""
+
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+import pandas as pd
+
+from analysis import SAMPLE, load_results, render_report, summarise
+
+try:
+    from playwright.sync_api import expect, sync_playwright
+except ImportError:
+    sync_playwright = None
+
+
+@unittest.skipUnless(sync_playwright, "Install playwright to test browser imports")
+class BrowserImportTests(unittest.TestCase):
+    def test_local_uploads_and_reset(self):
+        with tempfile.TemporaryDirectory() as folder, sync_playwright() as playwright:
+            root = Path(folder)
+            page_path = root / "index.html"
+            sample = summarise(load_results(SAMPLE))
+            page_path.write_text(render_report(sample, sample=True), encoding="utf-8")
+            frame = pd.DataFrame(
+                [["Doe, A", 0, "e", None, None], ["Doe, B", None, None, 87, " A2 "]],
+                columns=["Name", "Basic", "Grade", "Standard", "Grade"],
+            )
+            frame.to_csv(root / "class.csv", index=False)
+            with pd.ExcelWriter(root / "class.xlsx", engine="openpyxl") as writer:
+                frame.to_excel(writer, index=False, sheet_name="Combined")
+                frame.iloc[:1].to_excel(writer, index=False, sheet_name="Basic")
+
+            browser = playwright.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
+            page = browser.new_page(offline=True)
+            page.goto(page_path.as_uri())
+            for name in ["class.xlsx", "class.csv", "class.csv"]:
+                with page.expect_file_chooser() as picker:
+                    page.click("#upload")
+                picker.value.set_files(root / name)
+                expect(page.locator("#upload")).to_be_enabled()
+                expect(page.locator("#sample")).to_have_text(name)
+                self.assertEqual(page.evaluate("({rows, weights, subjects})"), summarise(frame))
+                page.select_option("#subject", label="Standard")
+                expect(page.locator("#index")).to_have_text("87.50")
+                self.assertNotIn("Doe", page.locator("body").inner_text())
+
+            page.set_input_files("#file", {
+                "name": "bad.csv", "mimeType": "text/csv", "buffer": b"ID,Score\n1,54",
+            })
+            expect(page.locator("#status")).to_contain_text("No Grade columns")
+            expect(page.locator("#index")).to_have_text("87.50")
+            page.click("#reset")
+            self.assertEqual(page.evaluate("({rows, weights, subjects})"), sample)
+            browser.close()

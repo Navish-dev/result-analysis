@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Class 10 results · Gradebook</title>
   <style>
@@ -27,9 +28,20 @@
     header .wrap { height: 76px }
     .brand { font-size: 1.4rem }
     .brand svg { width: 35px; height: 35px; stroke: white; color: var(--blue) }
-    #download { background: var(--ink); color: white; padding: 11px 17px;
+    #download, #upload { background: var(--ink); color: white; padding: 11px 17px;
       font-weight: 600; font-size: .91rem; border-radius: 10px }
     #download:hover { background: #2a3c5e }
+    #upload { background: var(--blue) }
+    #upload:hover { background: #2345bb }
+    #upload:disabled { opacity: .7; cursor: progress }
+    .privacy { color: var(--muted); font-size: .84rem; margin-right: 8px; gap: 6px }
+    .privacy svg { width: 16px }
+    #status:not(:empty) { margin: 16px 0; color: var(--muted); overflow-wrap: anywhere }
+    #status.error { color: #a12b22; background: #fff0ee; padding: 12px 16px; border-radius: 10px }
+    #reset { color: var(--blue); font-weight: 600; padding: 0; font-size: .9rem }
+    #reset:hover { text-decoration: underline }
+    #sample { overflow-wrap: anywhere; max-width: min(300px, 85vw) }
+    .hero > div { min-width: 0 }
     .hero { margin: 35px 0 25px; flex-wrap: wrap; gap: 20px }
     .hero .row { flex-wrap: wrap; gap: 14px }
     #sample { color: #3454c6; background: #e5ecff; border-radius: 20px;
@@ -86,6 +98,7 @@
     details p { color: var(--muted); margin: 11px 0 2px; max-width: 90ch }
     #notice { padding: 0 0 18px; color: #8a4c00 }
     @media(max-width: 1000px) {
+      .privacy { display: none }
       .cards { grid-template-columns: repeat(2, minmax(0, 1fr)) }
       .charts { grid-template-columns: 1fr }
       .plot { height: 185px }
@@ -95,7 +108,9 @@
       header .wrap { height: 64px }
       .brand { font-size: 1.18rem; gap: 6px }
       .brand svg { width: 28px; height: 28px }
-      #download { font-size: .82rem; padding: 10px 11px; gap: 6px }
+      #download, #upload { font-size: .82rem; padding: 10px 11px; gap: 6px }
+      header .extra { display: none }
+      header .row { gap: 5px }
       .hero { margin: 24px 0 18px; gap: 14px }
       .hero .row { gap: 8px }
       .chooser { width: 100% }
@@ -124,16 +139,32 @@
         </svg>
         Gradebook
       </strong>
-      <button class="row" id="download" title="Download the summary for all subjects">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
-        Download CSV
-      </button>
+      <div class="row">
+        <span class="row privacy">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
+          Files stay on this device
+        </span>
+        <input id="file" type="file" accept=".csv,.xlsx" hidden>
+        <button class="row" id="upload" aria-label="Upload CSV or Excel" title="Open a CSV or Excel (.xlsx) file on this device">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
+          <span>Upload<span class="extra"> CSV or Excel</span></span>
+        </button>
+        <button class="row" id="download" aria-label="Download CSV" title="Download the summary for all subjects">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+          <span><span class="extra">Download </span>CSV</span>
+        </button>
+      </div>
     </div>
   </header>
   <main class="wrap">
+    <p id="status" role="status"></p>
     <div class="hero between">
       <div>
-        <div class="row"><h1>Class 10 results</h1><span id="sample" hidden>Sample data</span></div>
+        <div class="row">
+          <h1>Class 10 results</h1>
+          <span id="sample"></span>
+          <button id="reset" hidden></button>
+        </div>
         <p id="meta"></p>
       </div>
       <label class="chooser">
@@ -185,6 +216,9 @@
     </section>
     <details>
       <summary>How are these results calculated?</summary>
+      <p>Choose a UTF-8 CSV or an Excel workbook (.xlsx, first sheet only), up to 10 MB.
+        Use one row per student, with each subject’s marks followed by a Grade column.
+        Example headers: Science, Grade, English, Grade. Files are read locally in your browser.</p>
       <p>The performance index is the average grade weight divided by 8, multiplied by 100.
         This project uses the following weights: <span id="weights"></span>.</p>
       <p>Only recognised grades count towards the index and grade percentages. An E counts as zero.
@@ -193,10 +227,13 @@
         A dash means there is no valid data for that metric. The CSV includes all subjects.</p>
     </details>
   </main>
+  <script type="text/plain" id="worker">{{IMPORT_WORKER}}</script>
   <script type="application/json" id="data">{{REPORT_DATA}}</script>
   <script>
     const $ = id => document.getElementById(id);
-    const { subjects, weights, rows, sample } = JSON.parse($("data").textContent);
+    const initial = JSON.parse($("data").textContent);
+    const { weights } = initial;
+    let subjects, rows, ranked;
     const labels = Object.keys(weights);
     const score = n => n == null ? "—" : n.toFixed(2);
     const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -211,24 +248,69 @@
       return node;
     }
 
-    $("sample").hidden = !sample;
-    $("meta").textContent = `CBSE  ·  ${plural(rows, "student")}  ·  ${plural(subjects.length, "subject")}`;
     $("weights").textContent = Object.entries(weights).map(([g, w]) => `${g} = ${w}`).join(", ");
-    subjects.forEach((s, i) => selector.add(new Option(s.name, i)));
-    const ranked = subjects.map((s, i) => i).sort((a, b) =>
-      (subjects[b].index ?? -1) - (subjects[a].index ?? -1));
-    for (const i of ranked) {
-      const s = subjects[i];
-      const button = element($("subjects"), "button", "", s.name);
-      const track = element(button, "span", "track");
-      element(track, "i", "").style.width = `${s.index ?? 0}%`;
-      element(button, "b", "", score(s.index));
-      button.onclick = () => {
-        selector.value = i;
-        render();
-        if (selector.getBoundingClientRect().bottom < 0) selector.scrollIntoView({block: "center"});
-      };
+    function showReport(data, filename = "") {
+      ({ subjects, rows } = data);
+      $("status").textContent = "";
+      $("sample").textContent = filename || (data.sample ? "Sample data" : "Local report");
+      $("reset").hidden = !filename;
+      $("reset").textContent = initial.sample ? "Restore sample" : "Restore original";
+      $("meta").textContent = `CBSE  ·  ${plural(rows, "student")}  ·  ${plural(subjects.length, "subject")}`;
+      selector.replaceChildren();
+      $("subjects").replaceChildren();
+      subjects.forEach((s, i) => selector.add(new Option(s.name, i)));
+      ranked = subjects.map((s, i) => i).sort((a, b) =>
+        (subjects[b].index ?? -1) - (subjects[a].index ?? -1));
+      for (const i of ranked) {
+        const s = subjects[i];
+        const button = element($("subjects"), "button", "", s.name);
+        const track = element(button, "span", "track");
+        element(track, "i", "").style.width = `${s.index ?? 0}%`;
+        element(button, "b", "", score(s.index));
+        button.onclick = () => {
+          selector.value = i;
+          render();
+          if (selector.getBoundingClientRect().bottom < 0) selector.scrollIntoView({block: "center"});
+        };
+      }
+      render();
     }
+
+    function readFile(file) {
+      const url = URL.createObjectURL(new Blob([$("worker").textContent], {type: "text/javascript"}));
+      const worker = new Worker(url);
+      let timeout;
+      return new Promise((resolve, reject) => {
+        timeout = setTimeout(() => reject(new Error("Reading took too long. Try a smaller file.")), 30000);
+        worker.onmessage = ({data}) => data.error ? reject(new Error(data.error)) : resolve(data);
+        worker.onerror = () => reject(new Error("Couldn’t process this file. Check its format and try again."));
+        worker.postMessage({ file, weights });
+      }).finally(() => {
+        clearTimeout(timeout);
+        worker.terminate();
+        URL.revokeObjectURL(url);
+      });
+    }
+    $("reset").onclick = () => showReport(initial);
+    $("upload").onclick = () => $("file").click();
+    $("file").onchange = async event => {
+      const [file] = event.target.files;
+      event.target.value = "";
+      if (!file) return;
+      $("upload").disabled = $("reset").disabled = true;
+      $("status").className = "";
+      $("status").textContent = "Reading file on this device…";
+      try {
+        if (!/\.(csv|xlsx)$/i.test(file.name)) throw new Error("Choose a CSV or Excel (.xlsx) file.");
+        if (file.size > 10 * 1024 * 1024) throw new Error("Choose a file smaller than 10 MB.");
+        showReport(await readFile(file), file.name);
+      } catch (error) {
+        $("status").className = "error";
+        $("status").textContent = `${error.message} The previous report is still displayed.`;
+      } finally {
+        $("upload").disabled = $("reset").disabled = false;
+      }
+    };
 
     function distribution(s) {
       $("count").setAttribute("aria-pressed", !percent);
@@ -268,7 +350,7 @@
       $("share").textContent = s.graded ? `${+(100 * top / s.graded).toFixed(1)}%` : "—";
       $("top").textContent = `${top} of ${s.graded} graded students`;
       $("graded").textContent = s.graded;
-      $("excluded").textContent = `${rows - s.graded} missing or invalid`;
+      $("excluded").textContent = `${rows - s.graded} without a valid grade`;
       $("notice").hidden = !(s.invalidMarks || s.invalidGrades);
       $("notice").textContent = `Excluded: ${s.invalidGrades} unrecognised grades and ${s.invalidMarks} invalid marks.`;
       Array.from($("subjects").children).forEach((btn, i) =>
@@ -294,7 +376,7 @@
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     };
-    render();
+    showReport(initial);
   </script>
 </body>
 </html>

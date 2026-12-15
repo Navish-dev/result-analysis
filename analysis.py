@@ -67,7 +67,9 @@ def render_report(summary, *, sample=False):
     """Insert just the subject aggregates into a self-contained HTML document."""
     data = json.dumps({**summary, "sample": sample}, allow_nan=False).replace("<", r"\u003c")
     template = (ROOT / "report.html").read_text(encoding="utf-8")
-    return template.replace("{{REPORT_DATA}}", data)
+    parsers = (ROOT / "vendor" / "parsers.min.js").read_text(encoding="utf-8")
+    worker = (ROOT / "import-worker.js").read_text(encoding="utf-8")
+    return template.replace("{{IMPORT_WORKER}}", parsers + "\n" + worker).replace("{{REPORT_DATA}}", data)
 
 
 def main():

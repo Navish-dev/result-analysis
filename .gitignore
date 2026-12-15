@@ -1,6 +1,7 @@
 __pycache__/
 .ipynb_checkpoints/
 .venv/
+node_modules/
 report/
 *.xlsx
 *.xls

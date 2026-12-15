@@ -1,10 +1,18 @@
 # Gradebook · CBSE Class 10 result analysis
 
-Turn an Excel or CSV mark sheet into a single offline HTML report. Compare subjects, switch between grade counts and percentages, and download a summary CSV. Python calculates the results locally; the report contains subject totals and statistics, without student names or roll numbers.
+Turn an Excel or CSV mark sheet into an interactive report. Compare subjects, switch between grade counts and percentages, and download a summary CSV. The report contains subject totals and statistics, without student names or roll numbers.
 
 **[Explore the live demo](https://navish-dev.github.io/result-analysis/)** · [Read the notebook](Result%20analysis.ipynb) · [Get the sample CSV](examples/class10.csv)
 
 [![Gradebook dashboard showing Science results for 60 synthetic students and a comparison across seven subjects](examples/dashboard.png)](https://navish-dev.github.io/result-analysis/)
+
+## Use your own marks in the browser
+
+1. [Open Gradebook](https://navish-dev.github.io/result-analysis/) and choose **Upload CSV or Excel**.
+2. Select a `.csv` or `.xlsx` file up to 10 MB. For Excel, put the combined class results on the **first sheet**. Extra sheets are ignored so subject tabs don't count students twice.
+3. Select a subject or **Download CSV** for the full summary. **Restore sample** clears your imported results.
+
+The browser reads your file on your device. It never sends the file to a server or saves it in browser storage. Reloading returns to the original report. To save a standalone HTML report with your own results preloaded, use Python below.
 
 ## Why the denominator matters
 
@@ -53,6 +61,8 @@ python -m pip install -r requirements-notebook.txt
 python -m jupyter lab "Result analysis.ipynb"
 ```
 
-The notebook and HTML report share the calculations in [`analysis.py`](analysis.py). Run `python -m unittest -v` to check both input formats, optional subjects, invalid data and report contents. GitHub Actions runs these tests and publishes the sample report from `main`.
+The notebook and initial report use [`analysis.py`](analysis.py). Browser imports run in a local [worker](import-worker.js) using the same grade weights. Papa Parse and read-excel-file are bundled for offline use. To rebuild the parsers after dependency changes, run `npm ci` and `npm run bundle`.
+
+Run `python -m unittest -v` to check both input formats, optional subjects, invalid data and report contents. For the browser test, first run `python -m pip install playwright` and `python -m playwright install chromium --only-shell`. GitHub Actions runs these tests and publishes the sample report from `main`.
 
 This began as a school group assignment. I wrote most of the original notebook and later expanded it into a reusable analysis tool.
