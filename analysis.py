@@ -63,25 +63,48 @@ def summarise(frame):
     return {"rows": len(frame), "weights": WEIGHTS, "subjects": subjects}
 
 
-def render_report(summary, *, sample=False):
-    """Insert just the subject aggregates into a self-contained HTML document."""
-    data = json.dumps({**summary, "sample": sample}, allow_nan=False).replace("<", r"\u003c")
+def student_sheet(frame):
+    """Include only identity, outcome and paired subject columns in a private report."""
+    keep = set()
+    for i, column in enumerate(frame.columns):
+        key = re.sub(r"[\W_]", "", str(column).lower())
+        if key in {"roll", "rollno", "rollnumber", "studentid", "id", "name", "studentname",
+                   "result", "best5percentage", "best5"}:
+            keep.add(i)
+        if re.fullmatch(r"Grade(?:\.\d+)?", str(column).strip(), re.IGNORECASE):
+            keep.update((i - 1, i))
+    fields = frame.iloc[:, sorted(keep)].fillna("").astype(str)
+    return [list(fields.columns), *fields.values.tolist()]
+
+
+def render_report(summary, *, sample=False, students=None):
+    """Keep private reports aggregate-only unless student details are requested."""
+    payload = {**summary, "sample": sample, "sheet": students}
+    data = json.dumps(payload, allow_nan=False).replace("<", r"\u003c")
     template = (ROOT / "report.html").read_text(encoding="utf-8")
     parsers = (ROOT / "vendor" / "parsers.min.js").read_text(encoding="utf-8")
     worker = (ROOT / "import-worker.js").read_text(encoding="utf-8")
-    return template.replace("{{IMPORT_WORKER}}", parsers + "\n" + worker).replace("{{REPORT_DATA}}", data)
+    template = template.replace("{{IMPORT_WORKER}}", parsers + "\n" + worker)
+    for asset in ("dashboard.css", "model.js", "dashboard.js"):
+        template = template.replace("{{" + asset + "}}", (ROOT / asset).read_text(encoding="utf-8"))
+    return template.replace("{{REPORT_DATA}}", data)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path, nargs="?", default=SAMPLE, help="CSV or XLSX mark sheet")
     parser.add_argument("-o", "--output", type=Path, default=Path("report/index.html"))
+    parser.add_argument("--include-students", action="store_true",
+                        help="Embed student identities and scores in a private local report")
     args = parser.parse_args()
     if args.output.suffix.lower() != ".html":
         parser.error("Use an .html output filename.")
     try:
-        summary = summarise(load_results(args.file))
-        html = render_report(summary, sample=args.file.resolve() == SAMPLE)
+        frame = load_results(args.file)
+        summary = summarise(frame)
+        sample = args.file.resolve() == SAMPLE
+        students = student_sheet(frame) if sample or args.include_students else None
+        html = render_report(summary, sample=sample, students=students)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(html, encoding="utf-8")
     except (ValueError, OSError) as error:

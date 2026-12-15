@@ -127,6 +127,7 @@
       .value, .line span { font-size: .72rem }
       #subjects button { grid-template-columns: 1.9fr 1fr 43px; font-size: .84rem }
     }
+    {{dashboard.css}}
   </style>
 </head>
 <body>
@@ -173,6 +174,22 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </label>
     </div>
+    <div class="between toolbar">
+      <nav class="row" aria-label="Report view">
+        <button id="overviewTab" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16V9m6 7V4m6 12v-5"/></svg>Subjects
+        </button>
+        <button id="studentTab" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6"/></svg>Students
+        </button>
+      </nav>
+      <button id="customize" class="action" title="Customize dashboard" aria-label="Customize dashboard">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
+        <span>Customize</span>
+      </button>
+    </div>
+    <div id="subset" class="between" hidden><span id="subsetText"></span><button id="whole" class="action">Show full class</button></div>
+    <div id="overview">
     <section class="cards" aria-label="Subject metrics" aria-live="polite">
       <article class="primary">
         <p>Performance index</p><strong id="index"></strong><span class="sub">Out of 100</span>
@@ -198,41 +215,120 @@
     <section class="charts" aria-label="Grade analysis">
       <article>
         <div class="between">
-          <div><h2>Grade distribution</h2><p class="sub" id="unit"></p></div>
+          <div><h2 id="distributionTitle">Grade distribution</h2><p class="sub" id="unit"></p></div>
           <div class="switch" role="group" aria-label="Chart units">
             <button id="count" aria-pressed="true">Count</button>
             <button id="percent" aria-pressed="false">%</button>
           </div>
         </div>
-        <div class="plot">
+        <div class="row controls">
+          <select id="groupBy" aria-label="Group results by"><option value="grade">Grades</option><option value="marks">Mark ranges</option></select>
+          <select id="style" aria-label="Chart type"><option value="bar">Bar chart</option><option value="donut">Donut chart</option><option value="list">Table</option></select>
+          <button class="link" id="exportChart">Export CSV</button>
+        </div>
+        <div class="plot" id="plot">
           <div id="axis" aria-hidden="true"></div>
           <div id="bars"></div>
         </div>
+        <div id="alternate" hidden></div>
       </article>
       <article>
-        <h2>Subject comparison</h2><p class="sub">Performance index · Select a subject to explore</p>
+        <h2>Subject comparison</h2><p class="sub">Select a subject to explore its results</p>
+        <div class="row controls">
+          <select id="metric" aria-label="Comparison metric">
+            <option value="index">Performance index</option><option value="average">Average marks</option>
+            <option value="top">A1 &amp; A2 share</option><option value="pass">Pass rate</option>
+            <option value="highest">Highest mark</option><option value="graded">Graded students</option>
+          </select>
+          <select id="order" aria-label="Subject order"><option value="desc">Highest first</option><option value="asc">Lowest first</option><option value="name">Name A–Z</option></select>
+        </div>
         <div id="subjects"></div>
       </article>
     </section>
+    <article class="panel">
+      <div class="between"><h2>Subject breakdown</h2><button id="matrixMode" class="link">Show percentages</button></div>
+      <p class="sub">Select a grade count to see the students behind it.</p>
+      <div class="scroll"><table id="matrix"></table></div>
+    </article>
+    </div>
+    <article id="roster" class="panel" hidden>
+      <div class="between">
+        <h2>Student results</h2>
+        <div class="row"><button class="action" id="studentCSV">Export students</button><button class="action solid" id="add">+ Add student</button></div>
+      </div>
+      <div id="filters">
+        <label>Find a student<input id="search" type="search" placeholder="Name or roll number"></label>
+        <label>Subject filter<select id="filter"></select></label>
+        <label>Min mark<input type="number" min="0" max="100" id="min" placeholder="0"></label>
+        <label>Max mark<input type="number" min="0" max="100" id="max" placeholder="100"></label>
+        <button class="link" id="clear">Clear filters</button>
+      </div>
+      <div class="between"><span class="sub" id="matches" role="status"></span><button class="link" id="analyse">Compare this group</button></div>
+      <div class="scroll"><table id="people"></table></div>
+      <div class="row pager"><button id="earlier" class="action">Previous</button><span id="page"></span><button id="later" class="action">Next</button></div>
+    </article>
     <details>
       <summary>How are these results calculated?</summary>
       <p>Choose a UTF-8 CSV or an Excel workbook (.xlsx, first sheet only), up to 10 MB.
         Use one row per student, with each subject’s marks followed by a Grade column.
         Example headers: Science, Grade, English, Grade. Files are read locally in your browser.</p>
-      <p>The performance index is the average grade weight divided by 8, multiplied by 100.
+      <p>The performance index is the average grade weight divided by the highest weight, multiplied by 100.
         This project uses the following weights: <span id="weights"></span>.</p>
       <p>Only recognised grades count towards the index and grade percentages. An E counts as zero.
         Blanks, including subjects a student didn’t take, and unknown codes are excluded.</p>
       <p>Average marks use numeric scores from 0 to 100, independently of grades.
-        A dash means there is no valid data for that metric. The CSV includes all subjects.</p>
+        A dash means there is no valid data for that metric. Pass rates use the selected mark threshold.
+        A student’s average uses their valid marks in visible subjects. Ranks are based on these averages within the current group; ties share a rank. Best five requires at least five marks.</p>
+      <p>Student records and edits stay in this tab. Export students to keep a copy before reloading.
+        Download CSV in the header exports a subject summary only.</p>
     </details>
   </main>
+  <dialog id="settings" aria-labelledby="settingsTitle">
+    <form id="preferences">
+      <div class="between"><h2 id="settingsTitle">Customize dashboard</h2><button type="button" class="close" aria-label="Close settings">×</button></div>
+      <div class="formgrid">
+        <label>Report title<input id="titleInput" maxlength="65" required></label>
+        <label>Accent<select id="accent"><option value="#3155da">Cobalt</option><option value="#087768">Teal</option><option value="#6e43bd">Violet</option><option value="#b03359">Rose</option><option value="#9a5014">Amber</option></select></label>
+        <label>Pass mark<input id="pass" type="number" required min="0" max="100"></label>
+        <label>Mark range size<select id="interval"><option>10</option><option>20</option><option>25</option><option>50</option></select></label>
+      </div>
+      <h3>Grade weights</h3><div id="weightInputs"></div>
+      <div class="between"><h3>Subjects</h3><div class="row"><button type="button" id="newSubject" class="link">+ Add subject</button><button type="button" id="allSubjects" class="link">Select all</button></div></div>
+      <p class="sub">Rename subjects or uncheck them to exclude them from charts, averages and ranks.</p>
+      <div id="subjectInputs"></div>
+      <p id="settingsError" role="alert"></p>
+      <div class="between"><button type="button" id="defaults" class="link">Restore defaults</button><button class="action solid">Apply changes</button></div>
+    </form>
+  </dialog>
+  <dialog id="profile" aria-labelledby="personName">
+    <div class="between"><span class="sub" id="profileTitle"></span><button class="close" aria-label="Close report">×</button></div>
+    <h2 id="personName"></h2><p class="sub" id="identity"></p>
+    <div id="indicators"></div>
+    <div class="between"><h3>Subject scores</h3><label class="row">Compare with<select id="benchmark"></select></label></div>
+    <div class="scoreKey sub"><i></i> Student <i></i> <span id="comparisonName"></span></div>
+    <div id="scores"></div>
+    <div class="between footer">
+      <div class="row"><button class="action" id="prevStudent" aria-label="Previous student">←</button><button class="action" id="nextStudent" aria-label="Next student">→</button></div>
+      <div class="row"><button class="action" id="edit">Edit</button><button class="action" id="oneCSV">CSV</button><button class="action solid" id="print">Print / PDF</button></div>
+    </div>
+  </dialog>
+  <dialog id="editor" aria-labelledby="editTitle">
+    <form id="editForm">
+      <div class="between"><h2 id="editTitle"></h2><button type="button" class="close" aria-label="Close editor">×</button></div>
+      <div class="formgrid"><label>Student name<input required id="editName" maxlength="100"></label><label>Roll number<input required id="editRoll" maxlength="50"></label></div>
+      <p class="sub">Enter marks (0–100) and grades separately. Leave both blank for subjects not taken.</p>
+      <div id="editScores"></div>
+      <p class="sub">Changes are local to this tab. Export students to save the updated marks.</p>
+      <div class="between footer"><button type="button" class="link" id="cancelEdit">Cancel</button><button class="action solid">Save student</button></div>
+    </form>
+  </dialog>
   <script type="text/plain" id="worker">{{IMPORT_WORKER}}</script>
   <script type="application/json" id="data">{{REPORT_DATA}}</script>
+  <script>{{model.js}}</script>
   <script>
     const $ = id => document.getElementById(id);
     const initial = JSON.parse($("data").textContent);
-    const { weights } = initial;
+    let weights = {...initial.weights};
     let subjects, rows, ranked;
     const labels = Object.keys(weights);
     const score = n => n == null ? "—" : n.toFixed(2);
@@ -248,31 +344,35 @@
       return node;
     }
 
-    $("weights").textContent = Object.entries(weights).map(([g, w]) => `${g} = ${w}`).join(", ");
     function showReport(data, filename = "") {
-      ({ subjects, rows } = data);
+      const parsed = data.sheet ? parseSheet(data.sheet) : null;
+      clearStudentData();
+      students = parsed?.students ?? [];
+      originalNames = parsed?.names ?? data.subjects.map(s => s.name);
+      cohort = null;
+      resetSettings();
+      clearFilters();
+      sortKey = "roll";
+      direction = 1;
+      percent = matrixPercent = false;
+      $("style").value = "bar";
+      $("groupBy").value = "grade";
+      $("metric").value = "index";
+      $("order").value = "desc";
       $("status").textContent = "";
       $("sample").textContent = filename || (data.sample ? "Sample data" : "Local report");
       $("reset").hidden = !filename;
       $("reset").textContent = initial.sample ? "Restore sample" : "Restore original";
-      $("meta").textContent = `CBSE  ·  ${plural(rows, "student")}  ·  ${plural(subjects.length, "subject")}`;
+      switchView(false);
+      refresh(0);
+    }
+
+    function refresh(selected = Number(selector.value)) {
+      recalculate();
+      $("meta").textContent = `CBSE  ·  ${plural(rows, "student")}  ·  ${plural(visible.length, "subject")}`;
       selector.replaceChildren();
-      $("subjects").replaceChildren();
-      subjects.forEach((s, i) => selector.add(new Option(s.name, i)));
-      ranked = subjects.map((s, i) => i).sort((a, b) =>
-        (subjects[b].index ?? -1) - (subjects[a].index ?? -1));
-      for (const i of ranked) {
-        const s = subjects[i];
-        const button = element($("subjects"), "button", "", s.name);
-        const track = element(button, "span", "track");
-        element(track, "i", "").style.width = `${s.index ?? 0}%`;
-        element(button, "b", "", score(s.index));
-        button.onclick = () => {
-          selector.value = i;
-          render();
-          if (selector.getBoundingClientRect().bottom < 0) selector.scrollIntoView({block: "center"});
-        };
-      }
+      visible.forEach(i => selector.add(new Option(names[i], i)));
+      selector.value = visible.includes(selected) ? selected : visible[0];
       render();
     }
 
@@ -284,7 +384,7 @@
         timeout = setTimeout(() => reject(new Error("Reading took too long. Try a smaller file.")), 30000);
         worker.onmessage = ({data}) => data.error ? reject(new Error(data.error)) : resolve(data);
         worker.onerror = () => reject(new Error("Couldn’t process this file. Check its format and try again."));
-        worker.postMessage({ file, weights });
+        worker.postMessage({ file });
       }).finally(() => {
         clearTimeout(timeout);
         worker.terminate();
@@ -313,13 +413,19 @@
     };
 
     function distribution(s) {
+      const bins = getBins(s);
+      const sum = bins.reduce((total, bin) => total + bin.count, 0);
       $("count").setAttribute("aria-pressed", !percent);
       $("percent").setAttribute("aria-pressed", percent);
-      $("unit").textContent = !s.graded ? "No valid grades" :
-        percent ? "Share of graded students" : "Number of students";
+      $("distributionTitle").textContent = $("groupBy").value === "grade" ? "Grade distribution" : "Mark distribution";
+      $("unit").textContent = !sum ? "No valid results" : students.length ?
+        "Select a group to view students" : "Upload the sheet for student details";
+      $("plot").hidden = $("style").value !== "bar";
+      $("alternate").hidden = !$("plot").hidden;
+      if ($("plot").hidden) return alternateChart(bins, sum);
       $("axis").replaceChildren();
       $("bars").replaceChildren();
-      const values = s.counts.map(n => percent ? 100 * n / (s.graded || 1) : n);
+      const values = bins.map(b => percent ? 100 * b.count / (sum || 1) : b.count);
       const peak = Math.max(...values);
       const step = Math.max(1, Math.ceil(peak / (percent ? 20 : 4))) * (percent ? 5 : 1);
       for (let tick = 0; tick <= 4; tick++) {
@@ -328,18 +434,20 @@
         element(line, "span", "", tick * step + (percent ? "%" : ""));
       }
       values.forEach((n, i) => {
-        const column = element($("bars"), "div", "column");
+        const bin = bins[i];
+        const column = element($("bars"), "button", "column");
         const height = `${25 * n / step}%`;
         const value = percent ? `${Math.round(n)}%` : n;
-        element(column, "span", "grade", labels[i]);
+        element(column, "span", "grade", bin.label);
         element(column, "div", n === peak ? "bar peak" : "bar").style.height = height;
-        element(column, "span", "value", s.graded ? value : "—").style.bottom = height;
-        column.title = `${labels[i]}: ${plural(s.counts[i], "student")}`;
+        element(column, "span", "value", sum ? value : "—").style.bottom = height;
+        column.title = `${bin.label}: ${plural(bin.count, "student")}`;
+        column.onclick = () => drill(bin.filter);
       });
     }
 
     function render() {
-      const selected = selector.selectedIndex;
+      const selected = Number(selector.value);
       const s = subjects[selected];
       const top = s.counts[0] + s.counts[1];
       $("index").textContent = score(s.index);
@@ -353,18 +461,22 @@
       $("excluded").textContent = `${rows - s.graded} without a valid grade`;
       $("notice").hidden = !(s.invalidMarks || s.invalidGrades);
       $("notice").textContent = `Excluded: ${s.invalidGrades} unrecognised grades and ${s.invalidMarks} invalid marks.`;
-      Array.from($("subjects").children).forEach((btn, i) =>
-        btn.setAttribute("aria-pressed", ranked[i] === selected));
+      renderComparison(selected);
       distribution(s);
+      renderMatrix();
+      if (!$("roster").hidden) renderRoster();
     }
-    selector.onchange = render;
+    selector.onchange = () => { page = 0; render(); };
     $("count").onclick = () => { percent = false; render(); };
     $("percent").onclick = () => { percent = true; render(); };
     $("download").onclick = () => {
       const rows = [
         ["Subject", "Performance index", "Average marks", "Graded", "Marked", "Invalid grades", "Invalid marks", ...labels],
-        ...subjects.map(s => [s.name, s.index, s.average, s.graded, s.marked, s.invalidGrades, s.invalidMarks, ...s.counts])
+        ...visible.map(i => subjects[i]).map(s => [s.name, s.index, s.average, s.graded, s.marked, s.invalidGrades, s.invalidMarks, ...s.counts])
       ];
+      exportCSV("class-10-summary.csv", rows);
+    };
+    function exportCSV(filename, rows) {
       const quote = value => {
         const text = String(value ?? "").replace(/^\s*[=+\-@]/, "'$&");
         return `"${text.replaceAll('"', '""')}"`;
@@ -372,10 +484,11 @@
       const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
       const link = document.createElement("a");
       link.href = URL.createObjectURL(new Blob(["\ufeff", csv], {type: "text/csv;charset=utf-8"}));
-      link.download = "class-10-summary.csv";
+      link.download = filename;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    };
+    }
+    {{dashboard.js}}
     showReport(initial);
   </script>
 </body>

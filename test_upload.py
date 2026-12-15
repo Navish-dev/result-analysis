@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from analysis import SAMPLE, load_results, render_report, summarise
+from analysis import SAMPLE, load_results, render_report, student_sheet, summarise
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -17,6 +17,56 @@ except ImportError:
 
 @unittest.skipUnless(sync_playwright, "Install playwright to test browser imports")
 class BrowserImportTests(unittest.TestCase):
+    def test_students_charts_and_edits(self):
+        with tempfile.TemporaryDirectory() as folder, sync_playwright() as playwright:
+            path = Path(folder) / "report.html"
+            frame = pd.DataFrame({
+                "Name": ["Alex", "Bea", "Cam"], "Roll No": ["01", "02", "03"],
+                "English": ["100", "80", ""], "Grade": ["A1", "A2", ""],
+                "Science": ["90", "70", "50"], "Grade.1": ["A1", "B2", "C2"],
+            })
+            path.write_text(render_report(summarise(frame), students=student_sheet(frame)), encoding="utf-8")
+            browser = playwright.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
+            page = browser.new_page(offline=True)
+            page.set_default_timeout(5000)
+            page.goto(path.as_uri())
+            page.locator(".column").first.click()
+            expect(page.locator("#matches")).to_contain_text("1 of 3")
+            page.click("#analyse")
+            expect(page.locator("#average")).to_have_text("100.00")
+            page.click("#whole")
+            page.click("#studentTab")
+            page.fill("#search", "02")
+            page.click("#people tbody button")
+            expect(page.locator("#personName")).to_have_text("Bea")
+            expect(page.locator("#indicators")).to_contain_text("75.00")
+            page.select_option("#benchmark", label="Alex · 01")
+            expect(page.locator("#scores small").first).to_have_text("100 · A1")
+            page.click("#edit")
+            page.get_by_label("Science marks").fill("100")
+            page.get_by_label("Science grade").select_option("A1")
+            page.get_by_text("Save student").click()
+            expect(page.locator("#indicators")).to_contain_text("90.00")
+            page.locator(".scoreRow").last.click()
+            expect(page.locator("#average")).to_have_text("80.00")
+            page.click("#customize")
+            page.fill("#pass", "85")
+            page.get_by_label("Show English").uncheck()
+            page.get_by_label("A1 weight").fill("10")
+            page.get_by_text("Apply changes").click()
+            expect(page.locator("#subject option")).to_have_count(1)
+            expect(page.locator("#index")).to_have_text("76.67")
+            page.select_option("#metric", "pass")
+            expect(page.locator("#subjects b")).to_have_text("66.7%")
+            page.select_option("#groupBy", "marks")
+            page.select_option("#style", "donut")
+            page.locator(".legend button").last.click()
+            expect(page.locator("#matches")).to_contain_text("2 of 3")
+            page.click("#reset")
+            page.select_option("#subject", label="Science")
+            expect(page.locator("#average")).to_have_text("70.00")
+            browser.close()
+
     def test_local_uploads_and_reset(self):
         with tempfile.TemporaryDirectory() as folder, sync_playwright() as playwright:
             root = Path(folder)
