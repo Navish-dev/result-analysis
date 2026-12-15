@@ -70,7 +70,7 @@ def student_sheet(frame):
     for i, column in enumerate(frame.columns):
         key = re.sub(r"[\W_]", "", str(column).lower())
         if key in {"roll", "rollno", "rollnumber", "studentid", "id", "name", "studentname",
-                   "result", "best5percentage", "best5"}:
+                   "result", "best5percentage", "best5", "progresshistory"}:
             keep.add(i)
         if re.fullmatch(r"Grade(?:\.\d+)?", str(column).strip(), re.IGNORECASE):
             keep.update((i - 1, i))
@@ -88,7 +88,7 @@ def render_report(summary, *, sample=False, students=None):
     parsers = (ROOT / "vendor" / "parsers.min.js").read_text(encoding="utf-8")
     worker = (ROOT / "import-worker.js").read_text(encoding="utf-8")
     template = template.replace("{{IMPORT_WORKER}}", parsers + "\n" + worker)
-    for asset in ("dashboard.css", "model.js", "dashboard.js"):
+    for asset in ("dashboard.css", "model.js", "dashboard.js", "student.js", "card.js", "vendor/pdf.min.js"):
         template = template.replace("{{" + asset + "}}", (ROOT / asset).read_text(encoding="utf-8"))
     return template.replace("{{REPORT_DATA}}", data)
 

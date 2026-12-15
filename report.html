@@ -245,8 +245,9 @@
     <article id="roster" class="panel" hidden>
       <div class="between">
         <h2>Student results</h2>
-        <div class="row"><button class="action" id="studentCSV">Export students</button><button class="action solid" id="add">+ Add student</button></div>
+        <div class="row"><button class="action" id="pastClass">Import past exam</button><button class="action" id="studentCSV">Export students</button><button class="action solid" id="add">+ Add student</button></div>
       </div>
+      <p id="examNotice" class="sub" role="status"></p>
       <div id="filters">
         <label>Find a student<input id="search" type="search" placeholder="Name or roll number"></label>
         <label>Subject filter<select id="filter"></select></label>
@@ -270,7 +271,7 @@
       <p>Average marks use numeric scores from 0 to 100, independently of grades.
         A dash means there is no valid data for that metric. Pass rates use the selected mark threshold.
         A student’s average uses their valid marks in visible subjects. Ranks are based on these averages within the current group; ties share a rank. Best five requires at least five marks.</p>
-      <p>Student records and edits stay in this tab. Export students to keep a copy before reloading.
+      <p>Student records, past exams and edits stay in this tab. Export students to keep a copy before reloading.
         Download CSV in the header exports a subject summary only.</p>
     </details>
     <footer>KV Gradebook · Independent student project by Navish Bharti</footer>
@@ -297,13 +298,56 @@
     <span class="sub" id="profileTitle"></span>
     <h2 id="personName"></h2><p class="sub" id="identity"></p>
     <div id="indicators"></div>
-    <div class="between"><h3>Subject scores</h3><label class="row">Compare with<select id="benchmark"></select></label></div>
-    <div class="scoreKey sub"><i></i> Student <i></i> <span id="comparisonName"></span></div>
-    <div id="scores"></div>
+    <nav id="studentViews" class="row" aria-label="Student views">
+      <button aria-controls="scoreView" aria-pressed="true">Scores</button>
+      <button aria-controls="planView" aria-pressed="false">Study plan</button>
+      <button aria-controls="progressView" aria-pressed="false">Progress</button>
+    </nav>
+    <section id="scoreView">
+      <div class="between controls">
+        <label class="row">Compare with<select id="benchmark"></select></label>
+        <div class="switch" id="comparisonMode"><button id="paired" aria-pressed="true">Scores</button><button id="gap" aria-pressed="false">Gap</button></div>
+      </div>
+      <div class="scoreKey sub"><i></i> Student <i></i> <span id="comparisonName"></span></div>
+      <p id="peerSummary" class="sub"></p>
+      <div id="scores"></div>
+    </section>
+    <section id="planView" hidden>
+      <h3>Next steps</h3>
+      <div id="plan"></div>
+      <p class="sub">Targets use recorded marks, the pass mark and recent results. They’re practice goals, not grade predictions.</p>
+    </section>
+    <section id="progressView" hidden>
+      <div class="between controls">
+        <select id="trendSubject" aria-label="Track subject"></select>
+        <button class="action" id="pastStudent">+ Past exam</button>
+      </div>
+      <p id="trendSummary" class="sub" role="status"></p>
+      <div class="scroll" id="trendChart"></div>
+      <div id="pastList"></div>
+      <p class="sub">The current result is always last. Export students to keep exam history after closing the tab.</p>
+    </section>
+    <p id="cardError" role="alert"></p>
     <div class="between footer">
       <div class="row"><button class="action" id="prevStudent" aria-label="Previous student">←</button><button class="action" id="nextStudent" aria-label="Next student">→</button></div>
-      <div class="row"><button class="action" id="edit">Edit</button><button class="action" id="oneCSV">CSV</button><button class="action solid" id="print">Print / PDF</button></div>
+      <div class="row"><button class="action" id="edit">Edit</button><button class="action" id="oneCSV">CSV</button><button class="action" id="print">Print</button><button class="action solid" id="downloadCard">Download PDF</button></div>
     </div>
+  </dialog>
+  <dialog id="examDialog" aria-labelledby="examTitle">
+    <form id="examForm">
+      <div class="between"><h2 id="examTitle"></h2><button type="button" class="close" aria-label="Close exam form">×</button></div>
+      <div class="formgrid">
+        <label>Exam name<input id="examName" placeholder="Midterm" maxlength="45" required></label>
+        <label>Exam date<input type="date" id="examDate" required></label>
+      </div>
+      <div id="examUpload">
+        <p class="sub">Choose a previous mark sheet for the class. Unique roll numbers or student IDs and subject headings must match. The current result stays in place.</p>
+        <label>Earlier CSV or Excel file<input type="file" id="examFile" accept=".xlsx,.csv"></label>
+      </div>
+      <div id="priorMarks"></div>
+      <p id="examError" role="alert"></p>
+      <div class="between footer"><button id="removeExam" type="button" class="link">Remove exam</button><button id="saveExam" class="action solid">Save exam</button></div>
+    </form>
   </dialog>
   <dialog id="editor" aria-labelledby="editTitle">
     <form id="editForm">
@@ -317,6 +361,7 @@
   </dialog>
   <script type="text/plain" id="worker">{{IMPORT_WORKER}}</script>
   <script type="application/json" id="data">{{REPORT_DATA}}</script>
+  <script>{{vendor/pdf.min.js}}</script>
   <script>{{model.js}}</script>
   <script>
     const $ = id => document.getElementById(id);
@@ -342,6 +387,7 @@
       clearStudentData();
       students = parsed?.students ?? [];
       originalNames = parsed?.names ?? data.subjects.map(s => s.name);
+      if (data.sample) addSampleHistory(students);
       cohort = null;
       resetSettings();
       clearFilters();
@@ -370,6 +416,8 @@
     }
 
     function readFile(file) {
+      if (!/\.(csv|xlsx)$/i.test(file.name)) throw new Error("Choose a CSV or Excel (.xlsx) file.");
+      if (file.size > 10 * 1024 * 1024) throw new Error("Choose a file smaller than 10 MB.");
       const url = URL.createObjectURL(new Blob([$("worker").textContent], {type: "text/javascript"}));
       const worker = new Worker(url);
       let timeout;
@@ -394,8 +442,6 @@
       $("status").className = "";
       $("status").textContent = "Reading file on this device…";
       try {
-        if (!/\.(csv|xlsx)$/i.test(file.name)) throw new Error("Choose a CSV or Excel (.xlsx) file.");
-        if (file.size > 10 * 1024 * 1024) throw new Error("Choose a file smaller than 10 MB.");
         showReport(await readFile(file), file.name);
       } catch (error) {
         $("status").className = "error";
@@ -475,13 +521,18 @@
         return `"${text.replaceAll('"', '""')}"`;
       };
       const csv = rows.map(row => row.map(quote).join(",")).join("\r\n");
+      downloadBlob(filename, new Blob(["\ufeff", csv], {type: "text/csv;charset=utf-8"}));
+    }
+    function downloadBlob(filename, blob) {
       const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob(["\ufeff", csv], {type: "text/csv;charset=utf-8"}));
+      link.href = URL.createObjectURL(blob);
       link.download = filename;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     }
     {{dashboard.js}}
+    {{student.js}}
+    {{card.js}}
     showReport(initial);
   </script>
 </body>

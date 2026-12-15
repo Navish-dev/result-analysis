@@ -15,8 +15,13 @@ function clearStudentData() {
   person = null;
   $("editForm").onsubmit = null;
   $("editForm").reset();
+  $("examForm").reset();
+  $("examForm").onsubmit = $("removeExam").onclick = null;
+  setStudentView("scoreView");
   for (const id of ["people","editScores","personName","identity","comparisonName","scores",
-                    "indicators","benchmark","subjectInputs","weightInputs","alternate","bars"]) {
+                    "indicators","benchmark","subjectInputs","weightInputs","alternate","bars",
+                    "priorMarks","pastList","trendChart","trendSubject","plan","trendSummary",
+                    "examTitle","examNotice","examError","peerSummary","cardError"]) {
     $(id).replaceChildren();
   }
 }
@@ -294,6 +299,7 @@ function renderRoster() {
   $("analyse").disabled = !matches.length || matches.length === rows;
   $("studentCSV").disabled = !matches.length;
   $("add").disabled = !!cohort;
+  $("pastClass").disabled = !!cohort;
   $("add").title = cohort ? "Show the full class to add a student" : "";
   const table = $("people");
   table.replaceChildren();
@@ -340,11 +346,21 @@ $("earlier").onclick = () => { page--; renderRoster(); };
 $("later").onclick = () => { page++; renderRoster(); };
 $("studentCSV").onclick = () => {
   const cols = names.flatMap(name => [name, "Grade"]);
-  exportCSV("students.csv", [["Roll No","Name",...cols,"Result","Best 5 percentage"],
-    ...matches.map(p => [p.roll,p.name,...p.scores.flatMap(c => [c.raw,c.grade]),p.outcome,p.best])]);
+  const history = p => JSON.stringify(p.history.map(exam => ({
+    name: exam.name, date: exam.date, scores: Object.fromEntries(names.map((name,i) => [name,exam.marks[i]])),
+  })));
+  exportCSV("students.csv", [["Roll No","Name",...cols,"Result","Best 5 percentage","Progress history"],
+    ...matches.map(p => [p.suppliedId ? p.roll : "",p.suppliedName ? p.name : "",
+      ...p.scores.flatMap(c => [c.raw,c.grade]),p.outcome,p.best,history(p)])]);
 };
 
 function openProfile(p) {
+  if (!$("profile").open) {
+    setStudentView("scoreView");
+    $("benchmark").value = "avg";
+    $("gap").setAttribute("aria-pressed",false);
+    $("paired").setAttribute("aria-pressed",true);
+  }
   person = p;
   const summary = stats.get(p);
   $("profileTitle").textContent = `${reportTitle} · Student report`;
@@ -371,8 +387,13 @@ function openProfile(p) {
   if (benchmark.selectedIndex < 0) benchmark.value = "avg";
   const peer = group.find(other => String(other.id) === benchmark.value);
   const compare = benchmark.value !== "none";
+  const gapMode = compare && $("gap").getAttribute("aria-pressed") === "true";
+  $("comparisonMode").hidden = !compare;
+  $("scores").classList.toggle("gapMode",gapMode);
+  $("peerSummary").hidden = !compare;
+  $("peerSummary").textContent = comparisonText(p,peer,gapMode);
   $("comparisonName").textContent = benchmark.selectedOptions[0].text;
-  document.querySelector(".scoreKey").hidden = !compare;
+  document.querySelector(".scoreKey").hidden = !compare || gapMode;
   for (const i of visible) {
     const cell = p.scores[i], value = mark(cell);
     const reference = peer ? mark(peer.scores[i]) : subjects[i].average;
@@ -380,6 +401,15 @@ function openProfile(p) {
     row.title = `Explore ${names[i]} for the class`;
     element(row,"b","", names[i]);
     const graph = element(row,"span","miniGraph");
+    if (gapMode) {
+      const gap = value == null || reference == null ? null : roundScore(value-reference);
+      const bar = element(graph,"i",gap < 0 ? "below" : "");
+      bar.style.width = `${Math.abs(gap)/2}%`;
+      bar.style.left = `${50+Math.min(0,gap)/2}%`;
+      element(row,"b","scoreValue",signed(gap));
+      row.onclick = () => { $("profile").close(); jumpToSubject(i); };
+      continue;
+    }
     element(graph,"i",value != null && value < passMark ? "below" : "").style.width = `${value ?? 0}%`;
     if (compare) element(graph,"i","benchmark").style.width = `${reference ?? 0}%`;
     const results = element(row,"span","scoreValue");
@@ -387,6 +417,7 @@ function openProfile(p) {
     if (compare) element(results,"small","",peer ? `${reference ?? "—"} · ${peer.scores[i].grade || "—"}` : `Avg ${score(reference)}`);
     row.onclick = () => { $("profile").close(); jumpToSubject(i); };
   }
+  renderStudentTools(p);
   const position = matches.indexOf(p);
   $("prevStudent").disabled = position <= 0;
   $("nextStudent").disabled = position < 0 || position+1 === matches.length;
@@ -438,8 +469,10 @@ function editStudent(p) {
       field.reportValidity();
       return;
     }
-    const record = p || {id:students.length,outcome:"",best:""};
+    const record = p || {id:students.length,outcome:"",best:"",history:[]};
     if (!p) students.push(record);
+    record.suppliedName = !p || record.suppliedName || record.name !== $("editName").value.trim();
+    record.suppliedId = !p || record.suppliedId || record.roll !== $("editRoll").value.trim();
     Object.assign(record,{name:$("editName").value.trim(),roll:$("editRoll").value.trim(),scores});
     if (!p) clearFilters();
     $("reset").hidden = false;

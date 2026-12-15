@@ -1,0 +1,2 @@
+# Generated bundles contain literal PDF syntax. Preserve their exact bytes.
+vendor/*.min.js -text -diff linguist-vendored

@@ -17,6 +17,63 @@ except ImportError:
 
 @unittest.skipUnless(sync_playwright, "Install playwright to test browser imports")
 class BrowserImportTests(unittest.TestCase):
+    def test_student_history_matching_export_and_pdf(self):
+        with tempfile.TemporaryDirectory() as folder, sync_playwright() as playwright:
+            root = Path(folder)
+            path = root / "students.html"
+            frame = pd.DataFrame({
+                "Name": ["Alex", "Bea", "Cam", "Dan"], "Roll No": ["01", "02", "03", "04"],
+                "Science": ["80", "90", "65", "77"], "Grade": ["A2", "A1", "B2", "B1"],
+                "Maths": ["25", "", "80", "93"], "Grade.1": ["D2", "", "A2", "A1"],
+            })
+            path.write_text(render_report(summarise(frame), students=student_sheet(frame)), encoding="utf-8")
+            browser = playwright.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
+            page = browser.new_page(offline=True)
+            page.set_default_timeout(7000)
+            page.goto(path.as_uri())
+            page.click("#studentTab")
+            page.click("#pastClass")
+            page.fill("#examName", "Midterm")
+            page.fill("#examDate", "2024-07-01")
+            # Reordered students, duplicate ID, name mismatch, one subject only.
+            page.set_input_files("#examFile", {
+                "name": "midterm.csv", "mimeType": "text/csv",
+                "buffer": (b"Roll No,Name,Science,Grade\n02,Bea,95,A1\n01,Alex,60,B2\n"
+                           b"03,Cam,75,B1\n03,Cam,52,C2\n04,Someone else,99,A1\n"),
+            })
+            page.click("#saveExam")
+            expect(page.locator("#examNotice")).to_contain_text("2 of 4")
+            page.locator("#people tbody button").first.click()
+            page.select_option("#benchmark", label="Bea · 02")
+            page.click("#gap")
+            expect(page.locator("#peerSummary")).to_contain_text("-10 points")
+            expect(page.locator("#scores .scoreValue").last).to_have_text("—")
+            page.click("[aria-controls=planView]")
+            expect(page.locator(".advice").first).to_contain_text("8 points to the pass mark")
+            page.click("[aria-controls=progressView]")
+            expect(page.locator("#trendSummary")).to_contain_text("+20 points")
+            page.click("#pastStudent")
+            page.fill("#examName", "Pre-board")
+            page.fill("#examDate", "2024-10-01")
+            page.locator("#priorMarks input").first.fill("72")
+            page.locator("#priorMarks input").last.fill("0")
+            page.click("#saveExam")
+            page.select_option("#trendSubject", label="Maths")
+            expect(page.locator("#trendSummary")).to_contain_text("+25 points")
+            with page.expect_download() as download:
+                page.click("#downloadCard")
+            self.assertTrue(download.value.path().read_bytes().startswith(b"%PDF-"))
+            page.click("#profile .close")
+            with page.expect_download() as download:
+                page.click("#studentCSV")
+            csv_path = root / "saved.csv"
+            download.value.save_as(csv_path)
+            page.set_input_files("#file", csv_path)
+            expect(page.locator("#sample")).to_have_text("saved.csv")
+            self.assertEqual(page.evaluate("students.map(p => p.history.length)"), [2, 1, 0, 0])
+            self.assertEqual(page.evaluate("students[0].history[1].marks"), [72, 0])
+            browser.close()
+
     def test_students_charts_and_edits(self):
         with tempfile.TemporaryDirectory() as folder, sync_playwright() as playwright:
             path = Path(folder) / "report.html"

@@ -21,6 +21,7 @@ function parseSheet(sheet) {
   const roll = field("roll", "rollno", "rollnumber", "studentid", "id");
   const outcome = field("result");
   const best = field("best5percentage", "best5");
+  const history = field("progresshistory");
   const columns = [];
   header.forEach((heading, i) => {
     if (!gradeHeader.test(text(heading))) return;
@@ -36,12 +37,30 @@ function parseSheet(sheet) {
   const students = rows.map((row, id) => ({
     id, name: text(row[identity]) || `Student ${String(id + 1).padStart(2, "0")}`,
     roll: text(row[roll]) || String(id + 1),
+    suppliedId: !!text(row[roll]), suppliedName: !!text(row[identity]),
+    history: parseHistory(text(row[history]), columns),
     outcome: text(row[outcome]), best: text(row[best]),
     scores: columns.map(({i}) => ({
       raw: text(row[i - 1]), grade: text(row[i]).toUpperCase(),
     })),
   }));
   return {students, names: columns.map(c => c.name)};
+}
+
+function parseHistory(raw, columns) {
+  if (!raw) return [];
+  try {
+    return JSON.parse(raw).map(exam => {
+      if (typeof exam.name !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(exam.date)) throw Error();
+      const marks = columns.map(({name}) => {
+        const value = exam.scores[name];
+        return typeof value === "number" && value >= 0 && value <= 100 ? value : null;
+      });
+      return {name:exam.name, date:exam.date, marks};
+    }).sort((a,b) => a.date.localeCompare(b.date));
+  } catch {
+    throw new Error("Invalid progress history. Use the exported CSV or remove the Progress history column.");
+  }
 }
 
 function mark(cell) {
