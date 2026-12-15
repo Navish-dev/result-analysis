@@ -78,9 +78,9 @@ def student_sheet(frame):
     return [list(fields.columns), *fields.values.tolist()]
 
 
-def render_report(summary, *, sample=False, students=None):
-    """Keep private reports aggregate-only unless student details are requested."""
-    payload = {**summary, "sample": sample, "sheet": students}
+def render_report(summary=None, *, sample=False, students=None):
+    """Build an empty upload page, or a report for an explicitly supplied sheet."""
+    payload = {"weights": WEIGHTS} if summary is None else {**summary, "sample": sample, "sheet": students}
     data = json.dumps(payload, allow_nan=False).replace("<", r"\u003c")
     template = (ROOT / "report.html").read_text(encoding="utf-8")
     logo = base64.b64encode((ROOT / "kvs.svg").read_bytes()).decode("ascii")
@@ -95,7 +95,7 @@ def render_report(summary, *, sample=False, students=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("file", type=Path, nargs="?", default=SAMPLE, help="CSV or XLSX mark sheet")
+    parser.add_argument("file", type=Path, nargs="?", help="Optional CSV or XLSX mark sheet to preload")
     parser.add_argument("-o", "--output", type=Path, default=Path("report/index.html"))
     parser.add_argument("--include-students", action="store_true",
                         help="Embed student identities and scores in a private local report")
@@ -103,16 +103,19 @@ def main():
     if args.output.suffix.lower() != ".html":
         parser.error("Use an .html output filename.")
     try:
-        frame = load_results(args.file)
-        summary = summarise(frame)
-        sample = args.file.resolve() == SAMPLE
-        students = student_sheet(frame) if sample or args.include_students else None
-        html = render_report(summary, sample=sample, students=students)
+        if args.file is None:
+            html = render_report()
+        else:
+            frame = load_results(args.file)
+            summary = summarise(frame)
+            sample = args.file.resolve() == SAMPLE
+            students = student_sheet(frame) if sample or args.include_students else None
+            html = render_report(summary, sample=sample, students=students)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(html, encoding="utf-8")
     except (ValueError, OSError) as error:
         parser.error(str(error))
-    print(f"Saved {len(summary['subjects'])} subjects to {args.output}")
+    print(f"Saved Gradebook to {args.output}")
 
 
 if __name__ == "__main__":

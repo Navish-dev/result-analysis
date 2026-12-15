@@ -36,6 +36,12 @@ function resetSettings() {
   reportTitle = "Class 10 results";
 }
 
+function applyTheme() {
+  document.documentElement.dataset.theme = accent === kvsTheme ? "kvs" : "custom";
+  document.documentElement.style.setProperty("--accent", accent);
+  document.querySelector("meta[name=theme-color]").content = accent;
+}
+
 function recalculate() {
   group = cohort ? students.filter(p => cohort.has(p.id)) : students;
   rows = people() ? group.length : initial.rows;
@@ -58,10 +64,8 @@ function recalculate() {
       highest: values.length ? values.reduce((a,b) => Math.max(a,b)) : null,
     };
   });
-  document.documentElement.dataset.theme = accent === kvsTheme ? "kvs" : "custom";
-  document.documentElement.style.setProperty("--accent", accent);
-  document.querySelector("meta[name=theme-color]").content = accent;
-  document.querySelector("h1").textContent = reportTitle;
+  applyTheme();
+  $("reportHeading").textContent = reportTitle;
   document.title = `${reportTitle} · KV Gradebook`;
   $("weights").textContent = labels.map(key => `${key} = ${weights[key]}`).join(", ");
   $("subset").hidden = !cohort;
@@ -340,7 +344,23 @@ function renderRoster() {
   $("page").parentNode.hidden = pages === 1;
 }
 
-for (const id of ["search","filter","min","max"]) $(id).oninput = () => { page = 0; renderRoster(); };
+for (const id of ["filter","min","max"]) $(id).oninput = () => { page = 0; renderRoster(); };
+$("search").oninput = () => {
+  page = 0;
+  if ($("roster").hidden) {
+    $("filter").value = "all";
+    $("min").value = $("max").value = "";
+    switchView(true);
+  } else renderRoster();
+};
+$("search").onkeydown = event => {
+  if (event.key !== "Enter" || !$("search").value.trim()) return;
+  event.preventDefault();
+  switchView(true);
+  const exact = matches.filter(p => p.roll.toLowerCase() === $("search").value.trim().toLowerCase());
+  if (matches.length === 1) openProfile(matches[0]);
+  else if (exact.length === 1) openProfile(exact[0]);
+};
 $("clear").onclick = () => { clearFilters(); renderRoster(); };
 $("earlier").onclick = () => { page--; renderRoster(); };
 $("later").onclick = () => { page++; renderRoster(); };

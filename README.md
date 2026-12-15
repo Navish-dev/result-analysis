@@ -2,17 +2,17 @@
 
 Turn an Excel or CSV mark sheet into an interactive class dashboard. Select a grade to see who earned it, open an individual report, and compare that student's marks with a classmate or the class average.
 
-**[Explore the live demo](https://navish-dev.github.io/result-analysis/)** · [Read the notebook](Result%20analysis.ipynb) · [Get the sample CSV](examples/class10.csv)
+**[Open Gradebook](https://navish-dev.github.io/result-analysis/)** · [Read the notebook](Result%20analysis.ipynb) · [Get the sample CSV](examples/class10.csv)
 
 [![Gradebook dashboard showing Science results for 60 synthetic students and a comparison across seven subjects](examples/dashboard.png)](https://navish-dev.github.io/result-analysis/)
 
 ## Use your own marks in the browser
 
-1. [Open Gradebook](https://navish-dev.github.io/result-analysis/) and choose **Upload CSV or Excel**.
+1. [Open Gradebook](https://navish-dev.github.io/result-analysis/) and drop a mark sheet onto the upload area or choose **Upload CSV or Excel**.
 2. Select a `.csv` or `.xlsx` file up to 10 MB. For Excel, put the combined class results on the **first sheet**. Extra sheets are ignored so subject tabs don't count students twice.
-3. Select **Students** and search by name or roll number. Open a student to explore their scores, study plan and progress, or choose **Download PDF** for an A4 report card.
+3. Explore the subject charts or type a name or roll number into the search box. Press **Enter** for a single match or select a student from the results to see scores, a study plan and a downloadable report card.
 
-The browser reads your file on your device. It never sends the file to a server or saves it in browser storage. Reloading returns to the original report. To save a standalone HTML report with your own results preloaded, use Python below.
+The site starts with no data. The browser reads your file on your device without sending it to a server or saving it in browser storage. **Clear file** or reload to return to the upload screen.
 
 ### Student reports
 
@@ -21,7 +21,7 @@ The browser reads your file on your device. It never sends the file to a server 
 - **Progress:** Choose **+ Past exam** to enter earlier marks for one student. For a whole class, use **Students → Import past exam** and select another CSV or workbook. The import matches unique roll numbers or IDs and checks names when present. Duplicate IDs and conflicting names are skipped.
 - **Download PDF:** Save the student's marks, grades, rank, group averages, recent changes and study priorities. The selected comparison student's identity and individual marks are excluded.
 
-The demo includes three simulated earlier exams. Your own file starts with its recorded results. The current sheet is always last; prior exams are ordered by date. The overall trend uses only subjects scored in every exam. Select a single subject to see a partial history.
+The current sheet is always last; prior exams are ordered by date. The overall trend uses only subjects scored in every exam. Select a single subject to see a partial history.
 
 **Keep your history:** Clear filters, return to the full class and choose **Export students**. Upload that CSV later to restore the saved marks and `Progress history` column. Selecting a past exam in a student's progress view lets you edit or remove it.
 
@@ -45,7 +45,7 @@ python -m pip install -r requirements.txt
 python analysis.py
 ```
 
-Open `report/index.html` in your browser. With no arguments, the script uses the **synthetic** sample. To analyse your own file and choose a different output path:
+Open `report/index.html` in your browser. With no arguments, the script creates an empty upload page. To preload a file and choose a different output path:
 
 ```sh
 python analysis.py "results.xlsx" -o report/my-class.html
@@ -84,7 +84,7 @@ python -m jupyter lab "Result analysis.ipynb"
 
 The notebook and initial report use [`analysis.py`](analysis.py). A local [worker](import-worker.js) parses browser imports, and [model.js](model.js) computes live metrics. Papa Parse, read-excel-file and pdf-lib are bundled for offline use. To rebuild the bundles after dependency changes, run `npm ci` and `npm run bundle`.
 
-Run `python -m unittest -v` to check both input formats, optional subjects, invalid data and report contents. For the browser test, first run `python -m pip install playwright` and `python -m playwright install chromium --only-shell`. GitHub Actions runs these tests and publishes the sample report from `main`.
+Run `python -m unittest -v` to check both input formats, optional subjects, invalid data and report contents. For the browser test, first run `python -m pip install playwright` and `python -m playwright install chromium --only-shell`. GitHub Actions runs these tests and publishes the empty upload page from `main`.
 
 This began as a school group assignment. I wrote most of the original notebook and later expanded it into a reusable analysis tool.
 

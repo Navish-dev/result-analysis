@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from analysis import SAMPLE, load_results, render_report, student_sheet, summarise
+from analysis import render_report, student_sheet, summarise
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -128,8 +128,7 @@ class BrowserImportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, sync_playwright() as playwright:
             root = Path(folder)
             page_path = root / "index.html"
-            sample = summarise(load_results(SAMPLE))
-            page_path.write_text(render_report(sample, sample=True), encoding="utf-8")
+            page_path.write_text(render_report(), encoding="utf-8")
             frame = pd.DataFrame(
                 [["Doe, A", 0, "e", None, None], ["Doe, B", None, None, 87, " A2 "]],
                 columns=["Name", "Basic", "Grade", "Standard", "Grade"],
@@ -142,6 +141,15 @@ class BrowserImportTests(unittest.TestCase):
             browser = playwright.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"))
             page = browser.new_page(offline=True)
             page.goto(page_path.as_uri())
+            expect(page.locator("#welcome")).to_be_visible()
+            expect(page.locator("#dashboard")).to_be_hidden()
+            self.assertEqual(page.evaluate("Object.keys(initial)"), ["weights"])
+            page.set_input_files("#file", {
+                "name": "bad.csv", "mimeType": "text/csv", "buffer": b"ID,Score\n1,54",
+            })
+            expect(page.locator("#status")).to_contain_text("No Grade columns")
+            expect(page.locator("#status")).not_to_contain_text("previous report")
+            expect(page.locator("#dashboard")).to_be_hidden()
             for name in ["class.xlsx", "class.csv", "class.csv"]:
                 with page.expect_file_chooser() as picker:
                     page.click("#upload")
@@ -152,6 +160,12 @@ class BrowserImportTests(unittest.TestCase):
                 page.select_option("#subject", label="Standard")
                 expect(page.locator("#index")).to_have_text("87.50")
                 self.assertNotIn("Doe", page.locator("body").inner_text())
+                page.fill("#search", "Doe, B")
+                page.press("#search", "Enter")
+                expect(page.locator("#profile")).to_be_visible()
+                expect(page.locator("#personName")).to_have_text("Doe, B")
+                page.click("#profile .close")
+                page.click("#overviewTab")
 
             page.set_input_files("#file", {
                 "name": "bad.csv", "mimeType": "text/csv", "buffer": b"ID,Score\n1,54",
@@ -159,5 +173,8 @@ class BrowserImportTests(unittest.TestCase):
             expect(page.locator("#status")).to_contain_text("No Grade columns")
             expect(page.locator("#index")).to_have_text("87.50")
             page.click("#reset")
-            self.assertEqual(page.evaluate("({rows, weights, subjects})"), sample)
+            expect(page.locator("#welcome")).to_be_visible()
+            expect(page.locator("#dashboard")).to_be_hidden()
+            self.assertEqual(page.evaluate("[students.length,rows,matches.length,person]"), [0,0,0,None])
+            self.assertNotIn("Doe, B", page.content())
             browser.close()

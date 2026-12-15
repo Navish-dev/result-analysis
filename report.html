@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#603132">
   <link rel="icon" type="image/svg+xml" href="{{KVS_LOGO}}">
-  <title>Class 10 results · KV Gradebook</title>
+  <title>Upload mark sheet · KV Gradebook</title>
   <style>
     :root {
       --ink: #15233d; --muted: #596982; --line: #e0e6ef; --accent: #603132;
@@ -131,16 +131,11 @@
         <img src="{{KVS_LOGO}}" alt="KVS" width="86" height="69">
         <div><span lang="hi">केन्द्रीय विद्यालय संगठन</span><strong>Kendriya Vidyalaya Sangathan</strong></div>
       </div>
-      <div class="row">
+      <div class="row" id="headerActions" hidden>
         <span class="row privacy">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
           Files stay on this device
         </span>
-        <input id="file" type="file" accept=".csv,.xlsx" hidden>
-        <button class="row" id="upload" aria-label="Upload CSV or Excel" title="Open a CSV or Excel (.xlsx) file on this device">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
-          <span>Upload<span class="extra"> CSV or Excel</span></span>
-        </button>
         <button class="row" id="download" aria-label="Download CSV" title="Download the summary for all subjects">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
           <span><span class="extra">Download </span>CSV</span>
@@ -149,11 +144,35 @@
     </div>
   </header>
   <main class="wrap">
-    <p id="status" role="status"></p>
+    <input id="file" type="file" accept=".csv,.xlsx" hidden>
+    <section id="welcome" aria-labelledby="welcomeTitle">
+      <div class="uploadCard">
+        <h1 id="welcomeTitle">Upload your mark sheet</h1>
+        <p>Analyse class results and find students by name or roll number.</p>
+        <div id="dropZone">
+          <svg class="sheetIcon" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="14" y="6" width="38" height="49" rx="5" transform="rotate(10 33 30)" fill="#f2dfb9" stroke="#d7b56d"/>
+            <rect x="9" y="8" width="39" height="49" rx="5" fill="white"/>
+            <path d="M17 18h17M17 25h23v21H17zM17 32h23M17 39h23M25 25v21"/>
+            <circle cx="48" cy="46" r="13" fill="currentColor"/>
+            <path d="M48 52V40m-5 5 5-5 5 5" stroke="white" stroke-width="2.5"/>
+          </svg>
+          <strong>Drop your file here</strong>
+          <button class="row" id="upload" aria-label="Upload CSV or Excel" title="Open a CSV or Excel (.xlsx) file on this device">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
+            <span>Upload<span class="extra"> CSV or Excel</span></span>
+          </button>
+          <span class="sub">.csv or .xlsx · Up to 10 MB</span>
+        </div>
+        <p id="status" role="status"></p>
+        <p class="row localNote"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Your file stays on this device.</p>
+      </div>
+    </section>
+    <div id="dashboard" hidden>
     <div class="hero between">
       <div>
         <div class="row">
-          <h1>Class 10 results</h1>
+          <h1 id="reportHeading">Class 10 results</h1>
           <span id="sample"></span>
           <button id="reset" hidden></button>
         </div>
@@ -174,6 +193,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6"/></svg>Students
         </button>
       </nav>
+      <label id="studentSearch" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input id="search" type="search" autocomplete="off" aria-label="Find a student" placeholder="Search by name or roll number">
+      </label>
       <button id="customize" class="action" title="Customize dashboard" aria-label="Customize dashboard">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
         <span>Customize</span>
@@ -249,7 +272,6 @@
       </div>
       <p id="examNotice" class="sub" role="status"></p>
       <div id="filters">
-        <label>Find a student<input id="search" type="search" placeholder="Name or roll number"></label>
         <label>Subject filter<select id="filter"></select></label>
         <label>Min mark<input type="number" min="0" max="100" id="min" placeholder="0"></label>
         <label>Max mark<input type="number" min="0" max="100" id="max" placeholder="100"></label>
@@ -274,6 +296,7 @@
       <p>Student records, past exams and edits stay in this tab. Export students to keep a copy before reloading.
         Download CSV in the header exports a subject summary only.</p>
     </details>
+    </div>
     <footer>KV Gradebook · Independent student project by Navish Bharti</footer>
   </main>
   <dialog id="settings" aria-labelledby="settingsTitle">
@@ -386,7 +409,7 @@
       const parsed = data.sheet ? parseSheet(data.sheet) : null;
       clearStudentData();
       students = parsed?.students ?? [];
-      originalNames = parsed?.names ?? data.subjects.map(s => s.name);
+      originalNames = parsed?.names ?? data.subjects?.map(s => s.name) ?? [];
       if (data.sample) addSampleHistory(students);
       cohort = null;
       resetSettings();
@@ -399,10 +422,33 @@
       $("metric").value = "index";
       $("order").value = "desc";
       $("status").textContent = "";
+      const loaded = originalNames.length > 0;
+      $("welcome").hidden = loaded;
+      $("dashboard").hidden = $("headerActions").hidden = !loaded;
+      $("studentSearch").hidden = !people();
+      switchView(false);
+      if (!loaded) {
+        group = students;
+        subjects = ranked = metrics = [];
+        stats = new Map();
+        rows = 0;
+        for (const id of ["subject","subjects","matrix","axis","sample","matches","meta","notice",
+                          "subsetText","index","average","graded","marked","share","top","excluded"]) {
+          $(id).replaceChildren();
+        }
+        $("preferences").reset();
+        applyTheme();
+        document.title = "Upload mark sheet · KV Gradebook";
+        $("reportHeading").textContent = reportTitle;
+        $("dropZone").querySelector(".sub").before($("upload"));
+        $("dropZone").after($("status"));
+        return;
+      }
+      $("download").before($("upload"));
+      $("dashboard").prepend($("status"));
       $("sample").textContent = filename || (data.sample ? "Sample data" : "Local report");
       $("reset").hidden = !filename;
-      $("reset").textContent = initial.sample ? "Restore sample" : "Restore original";
-      switchView(false);
+      $("reset").textContent = initial.subjects ? "Restore original" : "Clear file";
       refresh(0);
     }
 
@@ -432,24 +478,44 @@
         URL.revokeObjectURL(url);
       });
     }
-    $("reset").onclick = () => showReport(initial);
+    $("reset").onclick = () => {
+      showReport(initial);
+      if (!$("welcome").hidden) $("upload").focus();
+    };
     $("upload").onclick = () => $("file").click();
-    $("file").onchange = async event => {
-      const [file] = event.target.files;
+    $("file").onchange = event => {
+      loadSheet(event.target.files[0]);
       event.target.value = "";
-      if (!file) return;
+    };
+    const zone = $("dropZone");
+    zone.ondragover = event => {
+      event.preventDefault();
+      zone.classList.add("dragging");
+    };
+    zone.ondragleave = event => {
+      if (!zone.contains(event.relatedTarget)) zone.classList.remove("dragging");
+    };
+    zone.ondrop = event => {
+      event.preventDefault();
+      zone.classList.remove("dragging");
+      if (event.dataTransfer.files.length === 1) loadSheet(event.dataTransfer.files[0]);
+      else $("status").textContent = "Choose one mark sheet at a time.";
+    };
+    async function loadSheet(file) {
+      if (!file || $("upload").disabled) return;
       $("upload").disabled = $("reset").disabled = true;
       $("status").className = "";
       $("status").textContent = "Reading file on this device…";
       try {
         showReport(await readFile(file), file.name);
+        $("search").focus({preventScroll:true});
       } catch (error) {
         $("status").className = "error";
-        $("status").textContent = `${error.message} The previous report is still displayed.`;
+        $("status").textContent = error.message + ($("dashboard").hidden ? "" : " The previous report is still displayed.");
       } finally {
         $("upload").disabled = $("reset").disabled = false;
       }
-    };
+    }
 
     function distribution(s) {
       const bins = getBins(s);

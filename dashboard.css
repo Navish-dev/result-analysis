@@ -17,6 +17,22 @@
 #profileHeader .brand :is(strong,span) { font-size: 1rem }
 #profileHeader .close { flex-shrink: 0 }
 footer { text-align: center; padding-bottom: 24px; color: var(--muted); font-size: .82rem }
+body:has(#welcome:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh }
+#welcome { display: grid; place-items: center; padding: clamp(26px,6vh,72px) 0 }
+.uploadCard { width: min(560px,100%); padding: clamp(20px,4vw,40px); text-align: center;
+  background: white; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 12px 40px #6031320a }
+.uploadCard > p { color: var(--muted); margin-top: 10px; text-wrap: balance }
+#dropZone { margin: 27px 0 20px; padding: 30px 10px; background: #fdfaf5; border: 2px dashed #d6ba88;
+  border-radius: 15px; display: flex; align-items: center; flex-direction: column; gap: 14px }
+#dropZone.dragging { border-color: var(--accent); background: var(--tint) }
+#dropZone .sheetIcon { color: var(--accent); width: 64px; height: 64px }
+#dropZone strong { font-size: 1.1rem; font-weight: 600 }
+#dropZone #upload { padding: 13px 22px; font-size: 1rem }
+.localNote { justify-content: center; font-size: .88rem; gap: 6px }
+.localNote svg { height: 16px; width: 16px }
+#studentSearch { position: relative; width: min(335px,40%); margin: 0 0 6px auto }
+#studentSearch svg { position: absolute; color: var(--muted); top: 11px; left: 12px }
+#studentSearch #search { padding-left: 39px }
 [data-theme=kvs] header {
   border-top: 4px solid;
   border-image: linear-gradient(90deg,#ff9939 0 33.33%,#fff 33.33% 66.67%,#128807 66.67%) 1;
@@ -48,6 +64,8 @@ footer { text-align: center; padding-bottom: 24px; color: var(--muted); font-siz
   .brand { gap: 10px }
 }
 @media(max-width: 720px) {
+  .toolbar { flex-wrap: wrap }
+  #studentSearch { order: 1; width: 100%; margin-bottom: 12px }
   header .wrap { flex-direction: column; gap: 12px }
   header .wrap > div:last-child { width: 100%; gap: 9px }
   header :is(#upload,#download) { flex: 1; justify-content: center; padding: 10px 5px; white-space: nowrap }
@@ -133,7 +151,7 @@ body:has(dialog[open]) { overflow: hidden }
 dialog::backdrop { background: #15233d66; backdrop-filter: blur(3px) }
 .close { width: 34px; height: 34px; background: #f1f4fa; border-radius: 50%; font-size: 1.4rem }
 .close:hover { background: var(--line) }
-#filters, .formgrid { display: grid; grid-template-columns: 2fr 1.5fr 1fr 1fr auto;
+#filters, .formgrid { display: grid; grid-template-columns: 1.5fr 1fr 1fr auto;
   gap: 12px; align-items: end; margin: 20px 0 }
 #clear { padding-bottom: 10px }
 .formgrid { grid-template-columns: 1fr 1fr }
