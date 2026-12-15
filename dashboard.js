@@ -5,6 +5,10 @@ const pageSize = 20;
 const selectedSubject = () => Number(selector.value);
 const meanText = n => n == null ? "—" : `${+n.toFixed(1)}%`;
 const people = () => students.length > 0;
+const kvsTheme = $("accent").options[0].value;
+const profileBrand = $("brand").cloneNode(true);
+profileBrand.removeAttribute("id");
+$("profileHeader").prepend(profileBrand);
 
 function clearStudentData() {
   matches = [];
@@ -23,7 +27,7 @@ function resetSettings() {
   weights = {...initial.weights};
   passMark = 33;
   interval = 20;
-  accent = "#3155da";
+  accent = kvsTheme;
   reportTitle = "Class 10 results";
 }
 
@@ -49,9 +53,11 @@ function recalculate() {
       highest: values.length ? values.reduce((a,b) => Math.max(a,b)) : null,
     };
   });
-  document.documentElement.style.setProperty("--blue", accent);
+  document.documentElement.dataset.theme = accent === kvsTheme ? "kvs" : "custom";
+  document.documentElement.style.setProperty("--accent", accent);
+  document.querySelector("meta[name=theme-color]").content = accent;
   document.querySelector("h1").textContent = reportTitle;
-  document.title = `${reportTitle} · Gradebook`;
+  document.title = `${reportTitle} · KV Gradebook`;
   $("weights").textContent = labels.map(key => `${key} = ${weights[key]}`).join(", ");
   $("subset").hidden = !cohort;
   $("subsetText").textContent = `Comparing ${rows} of ${students.length} students`;
@@ -161,7 +167,9 @@ function alternateChart(bins, sum) {
   box.replaceChildren();
   const donut = $("style").value === "donut";
   box.className = donut ? "donut" : "dataList";
-  const colors = [accent,"#0d9987","#f49b39","#9967e0","#ef6371","#427fad","#78ba52","#c25da8","#8a97ac","#253a57"];
+  const colors = accent === kvsTheme
+    ? [accent,"#d7b56d","#377557","#ee933d","#a15654","#97823c","#4a7984","#c88472","#824b68","#333237"]
+    : [accent,"#0d9987","#f49b39","#9967e0","#ef6371","#427fad","#78ba52","#c25da8","#8a97ac","#253a57"];
   const list = element(box, "div", "legend");
   let arc = 0;
   const parts = [];
@@ -460,7 +468,7 @@ function populateSettings(defaults = false) {
   $("titleInput").value = defaults ? "Class 10 results" : reportTitle;
   $("pass").value = defaults ? 33 : passMark;
   $("interval").value = defaults ? 20 : interval;
-  $("accent").value = defaults ? "#3155da" : accent;
+  $("accent").value = defaults ? kvsTheme : accent;
   $("weightInputs").replaceChildren();
   $("settingsError").textContent = "";
   for (const key of labels) {

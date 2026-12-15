@@ -1,7 +1,63 @@
 [hidden] { display: none !important }
 :root {
-  --tint: color-mix(in srgb, var(--blue) 9%, white);
-  --pale: color-mix(in srgb, var(--blue) 48%, white);
+  --tint: color-mix(in srgb, var(--accent) 9%, white);
+  --pale: color-mix(in srgb, var(--accent) 48%, white);
+}
+:root[data-theme=kvs] {
+  --ink: #352426; --muted: #705e58; --line: #e9dfd3; --tint: #fbf1df; --pale: #d7b56d;
+  background: #faf7f2;
+}
+.brand { color: #603132; gap: 15px; line-height: 1.15 }
+.brand img { display: block; object-fit: contain; height: auto }
+.brand strong { display: block; font-size: 1.28rem; margin-top: 3px; letter-spacing: -.02em }
+.brand span { font: 600 1.23rem/1.3 "Nirmala UI","Noto Sans Devanagari",sans-serif }
+#profileHeader { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 14px; flex-wrap: nowrap }
+#profileHeader .brand { gap: 11px }
+#profileHeader .brand img { width: 65px }
+#profileHeader .brand :is(strong,span) { font-size: 1rem }
+#profileHeader .close { flex-shrink: 0 }
+footer { text-align: center; padding-bottom: 24px; color: var(--muted); font-size: .82rem }
+[data-theme=kvs] header {
+  border-top: 4px solid;
+  border-image: linear-gradient(90deg,#ff9939 0 33.33%,#fff 33.33% 66.67%,#128807 66.67%) 1;
+  border-bottom: none; box-shadow: 0 1px var(--line);
+}
+[data-theme=kvs] :is(h1,h2) { color: var(--accent) }
+[data-theme=kvs] #download { color: var(--accent); background: #fff; box-shadow: inset 0 0 0 1px #d8c3b3 }
+[data-theme=kvs] #download:hover { background: var(--tint) }
+[data-theme=kvs] .primary { background: linear-gradient(115deg,#502326,#7e3939); border: none }
+[data-theme=kvs] .primary svg { color: #f6cf80 }
+[data-theme=kvs] .cards article:nth-child(2) svg { background: #e7f3e8; color: #306941 }
+[data-theme=kvs] .cards article:nth-child(3) svg { background: #fff2d8; color: #995c0c }
+[data-theme=kvs] .cards article:last-child svg { background: #f8e9e7; color: #853c3c }
+[data-theme=kvs] :is(.toolbar, .action:not(.solid), select, input:not([type=checkbox])) { border-color: #e0d3c6 }
+[data-theme=kvs] :is(.switch,.track,.close,#indicators div,th) { background: #f6f1eb }
+[data-theme=kvs] :is(th,select:not(#subject)) { color: #573c38 }
+[data-theme=kvs] #subjects button:hover { background: #fcf6eb }
+[data-theme=kvs] #sample { background: #f6e9ce; color: #774312 }
+[data-theme=kvs] .miniGraph i.benchmark, [data-theme=kvs] .scoreKey i + i { background: var(--pale) }
+[data-theme=kvs] .heat { color: var(--ink) }
+[data-theme=kvs] .heat:hover { color: white }
+@media(max-width: 1080px) {
+  header .privacy { display: none }
+}
+@media(max-width: 800px) {
+  header .wrap { min-height: 80px }
+  .brand img { width: 66px }
+  .brand strong, .brand span { font-size: 1.05rem }
+  .brand { gap: 10px }
+}
+@media(max-width: 720px) {
+  header .wrap { flex-direction: column; gap: 12px }
+  header .wrap > div:last-child { width: 100%; gap: 9px }
+  header :is(#upload,#download) { flex: 1; justify-content: center; padding: 10px 5px; white-space: nowrap }
+  header .extra { display: inline }
+  .brand strong, .brand span { font-size: clamp(.91rem,4vw,1.13rem) }
+  #profileHeader .brand img { width: 50px }
+  #profileHeader .brand :is(strong,span) { font-size: .85rem }
+}
+@media(max-width: 360px) {
+  header #upload .extra { display: none }
 }
 h1, h2, h3, #identity, .scoreRow, .editLine { overflow-wrap: anywhere }
 h3 { font-size: 1.03rem; margin: 20px 0 10px }
@@ -12,21 +68,21 @@ button:disabled { cursor: default; opacity: .45 }
 nav button, .action { display: inline-flex; align-items: center; justify-content: center;
   gap: 7px; font-size: .92rem; font-weight: 600; border-radius: 9px; padding: 9px 13px }
 nav button { color: var(--muted); border-radius: 0; padding: 14px 10px; border-bottom: 3px solid transparent }
-nav button[aria-pressed=true] { color: var(--blue); border-color: currentColor }
+nav button[aria-pressed=true] { color: var(--accent); border-color: currentColor }
 .action { border: 1px solid #d5ddeb; background: white }
-.action:not(:disabled):hover, nav button:hover { background: var(--tint); color: var(--blue) }
+.action:not(:disabled):hover, nav button:hover { background: var(--tint); color: var(--accent) }
 .toolbar .action { margin-bottom: 6px }
-.action.solid { background: var(--blue); color: white; border-color: var(--blue) }
-.link { font-weight: 600; color: var(--blue); padding: 5px 0; font-size: .91rem }
+.action.solid { background: var(--accent); color: white; border-color: var(--accent) }
+.link { font-weight: 600; color: var(--accent); padding: 5px 0; font-size: .91rem }
 .link:not(:disabled):hover { text-decoration: underline }
 #subset { background: var(--tint); padding: 10px 14px; margin-bottom: 16px; border-radius: 12px; font-weight: 600 }
 .cards article { padding: 18px 21px; transition: transform .15s, box-shadow .15s }
 .cards article:hover { transform: translateY(-2px); box-shadow: 0 6px 18px #273d7310 }
 .cardAction { position: absolute; inset: 0; border-radius: inherit; width: 100% }
-.primary { background: linear-gradient(115deg, var(--blue), color-mix(in srgb, var(--blue) 81%, white)) }
+.primary { background: linear-gradient(115deg, var(--accent), color-mix(in srgb, var(--accent) 81%, white)) }
 .primary svg { top: 36px }
 .primary .sub, .primary p { color: white }
-#sample { background: var(--tint); color: var(--blue) }
+#sample { background: var(--tint); color: var(--accent) }
 select:not(#subject) {
   appearance: auto; font-size: .87rem; border-radius: 8px; width: auto; max-width: 100%;
   padding: 7px; min-width: 0; color: #36445f;
@@ -38,8 +94,8 @@ select:not(#subject) {
 #subjects button { padding: 8px 9px }
 .track i, .bar { background: var(--pale) }
 button.column { flex: 1; padding: 0; min-width: 0; border-radius: 7px }
-.peak, .column:hover .bar { background: var(--blue) }
-.column:hover { background: color-mix(in srgb,var(--blue) 6%, transparent); color: var(--blue) }
+.peak, .column:hover .bar { background: var(--accent) }
+.column:hover { background: color-mix(in srgb,var(--accent) 6%, transparent); color: var(--accent) }
 .grade { white-space: nowrap; font-size: .8rem }
 .plot { height: 194px; margin-top: 42px }
 #alternate { margin-top: 14px }
@@ -62,9 +118,9 @@ th { background: #f4f6fa; color: #485972; font-size: .83rem; white-space: nowrap
 th:first-child, td:first-child { text-align: left }
 td { padding: 9px 6px; border-bottom: 1px solid var(--line); white-space: nowrap }
 td button, th button { font-weight: 600; padding: 5px; text-align: inherit }
-td button:hover, th button:hover { color: var(--blue); text-decoration: underline }
-td .heat { min-width: 42px; background: color-mix(in srgb, var(--blue) var(--heat), transparent); border-radius: 6px }
-td .heat:hover { background: var(--blue); color: white }
+td button:hover, th button:hover { color: var(--accent); text-decoration: underline }
+td .heat { min-width: 42px; background: color-mix(in srgb, var(--accent) var(--heat), transparent); border-radius: 6px }
+td .heat:hover { background: var(--accent); color: white }
 #people td { padding: 12px 14px }
 #people tr:has(button) { cursor: pointer }
 #people td:first-child button { text-align: left }
@@ -87,7 +143,7 @@ input:not([type=checkbox]), form select:not(#subject), #filters select:not(#subj
   color: var(--ink); font: inherit; font-size: .94rem; font-weight: 500; border-radius: 9px;
   padding: 10px; width: 100%; min-width: 0; border: 1px solid #d5ddeb; background: white;
 }
-input[type=checkbox] { accent-color: var(--blue); width: 17px; height: 17px; cursor: pointer; flex-shrink: 0 }
+input[type=checkbox] { accent-color: var(--accent); width: 17px; height: 17px; cursor: pointer; flex-shrink: 0 }
 .pager { justify-content: center; padding-top: 16px; font-size: .9rem }
 #weightInputs { display: grid; grid-template-columns: repeat(9,1fr); gap: 6px }
 #weightInputs input { padding: 7px 4px; text-align: center; appearance: textfield }
@@ -101,7 +157,7 @@ input[type=checkbox] { accent-color: var(--blue); width: 17px; height: 17px; cur
 #profile label { font-size: .88rem; gap: 4px }
 #profile #benchmark { max-width: min(215px, 50vw) }
 .scoreKey { margin: 7px 0; font-size: .82rem }
-.scoreKey i { margin-right: 4px; background: var(--blue) }
+.scoreKey i { margin-right: 4px; background: var(--accent) }
 .scoreKey i + i { margin-left: 12px; background: #b4bed1 }
 .scoreRow, .editLine { display: grid; grid-template-columns: 1.7fr 2fr 92px; gap: 12px;
   align-items: center; width: 100%; text-align: left; font-size: .87rem }
@@ -110,7 +166,7 @@ input[type=checkbox] { accent-color: var(--blue); width: 17px; height: 17px; cur
 .scoreValue { display: grid; text-align: right }
 .scoreValue small { color: var(--muted); font-size: .8rem }
 .miniGraph { display: grid; gap: 4px }
-.miniGraph i { display: block; background: var(--blue); border-radius: 3px; height: 8px }
+.miniGraph i { display: block; background: var(--accent); border-radius: 3px; height: 8px }
 .miniGraph i.benchmark { height: 5px; background: #b4bed1 }
 .miniGraph i.below { background: #d45c4f }
 .footer { margin-top: 20px }
@@ -143,7 +199,6 @@ input[type=checkbox] { accent-color: var(--blue); width: 17px; height: 17px; cur
   .toolbar .action span { display: none }
   .toolbar .action { width: 35px }
   #download, #upload { padding: 10px 8px }
-  .brand { font-size: 1.04rem }
 }
 @media print {
   body:has(#profile[open]) > :not(#profile), #profile .footer, #profile .close, #profile label { display: none }
@@ -151,6 +206,7 @@ input[type=checkbox] { accent-color: var(--blue); width: 17px; height: 17px; cur
   #profile[open] { position: static; margin: 0; width: 100%; max-width: none; max-height: none;
     box-shadow: none; overflow: visible; print-color-adjust: exact }
   #profile::backdrop { background: transparent }
+  #profileHeader { flex-direction: row }
   #profile .scoreKey { display: block }
   .scoreRow { break-inside: avoid }
 }

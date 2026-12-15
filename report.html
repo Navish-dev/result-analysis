@@ -1,14 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="kvs">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Class 10 results · Gradebook</title>
+  <meta name="theme-color" content="#603132">
+  <link rel="icon" type="image/svg+xml" href="{{KVS_LOGO}}">
+  <title>Class 10 results · KV Gradebook</title>
   <style>
     :root {
-      --ink: #15233d; --muted: #596982; --line: #e0e6ef; --blue: #3155da;
-      --tint: #edf2ff; --gap: 18px;
+      --ink: #15233d; --muted: #596982; --line: #e0e6ef; --accent: #603132;
+      --gap: 18px;
       font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
       color: var(--ink); background: #f5f7fb; font-variant-numeric: tabular-nums;
     }
@@ -25,26 +27,24 @@
     .row, .between { display: flex; align-items: center; gap: 10px }
     .between { justify-content: space-between }
     header { background: white; border-bottom: 1px solid var(--line) }
-    header .wrap { height: 76px }
-    .brand { font-size: 1.4rem }
-    .brand svg { width: 35px; height: 35px; stroke: white; color: var(--blue) }
+    header .wrap { min-height: 94px; padding: 12px 0 }
     #download, #upload { background: var(--ink); color: white; padding: 11px 17px;
       font-weight: 600; font-size: .91rem; border-radius: 10px }
     #download:hover { background: #2a3c5e }
-    #upload { background: var(--blue) }
-    #upload:hover { background: #2345bb }
+    #upload { background: var(--accent) }
+    #upload:hover { background: color-mix(in srgb, var(--accent) 80%, black) }
     #upload:disabled { opacity: .7; cursor: progress }
     .privacy { color: var(--muted); font-size: .84rem; margin-right: 8px; gap: 6px }
     .privacy svg { width: 16px }
     #status:not(:empty) { margin: 16px 0; color: var(--muted); overflow-wrap: anywhere }
     #status.error { color: #a12b22; background: #fff0ee; padding: 12px 16px; border-radius: 10px }
-    #reset { color: var(--blue); font-weight: 600; padding: 0; font-size: .9rem }
+    #reset { color: var(--accent); font-weight: 600; padding: 0; font-size: .9rem }
     #reset:hover { text-decoration: underline }
     #sample { overflow-wrap: anywhere; max-width: min(300px, 85vw) }
     .hero > div { min-width: 0 }
     .hero { margin: 35px 0 25px; flex-wrap: wrap; gap: 20px }
     .hero .row { flex-wrap: wrap; gap: 14px }
-    #sample { color: #3454c6; background: #e5ecff; border-radius: 20px;
+    #sample { border-radius: 20px;
       font-weight: 600; padding: 4px 11px; font-size: .8rem }
     #meta { color: var(--muted); margin-top: 7px }
     .chooser { position: relative; width: min(274px, 100%) }
@@ -65,21 +65,19 @@
       border-radius: 11px; padding: 8px; color: #097965; background: #def8f2 }
     .cards article:nth-child(3) svg { background: #f0ebff; color: #7046d5 }
     .cards article:last-child svg { background: #fff2db; color: #b86600 }
-    .primary { background: linear-gradient(115deg, #2b4cd3, #496cf1); color: white; border-color: transparent }
-    .primary p, .primary .sub { color: #edf3ff }
+    .primary { color: white; border-color: transparent }
     .primary svg { width: 64px; height: 64px; padding: 0; background: transparent; color: white; top: 40px }
     .charts .sub { margin-top: 6px }
     .switch { display: flex; background: #f0f3f9; border-radius: 9px; padding: 4px }
     .switch button { padding: 6px 12px; border-radius: 6px; font-size: .85rem; font-weight: 600; color: var(--muted) }
-    .switch [aria-pressed=true] { background: white; color: var(--blue); box-shadow: 0 1px 4px #16235220 }
+    .switch [aria-pressed=true] { background: white; color: var(--accent); box-shadow: 0 1px 4px #16235220 }
     .plot { height: 212px; margin: 51px 0 37px 36px; position: relative }
     .line { border-top: 1px dashed var(--line); position: absolute; width: 100% }
     .line:first-child { border-top-style: solid }
     .line span { position: absolute; right: calc(100% + 9px); top: -10px; font-size: .8rem; color: var(--muted) }
     #bars { height: 100%; display: flex; position: relative; justify-content: space-around }
     .column { width: 10.8%; position: relative; display: flex; align-items: end; justify-content: center }
-    .bar { width: 64%; max-width: 47px; border-radius: 6px 6px 0 0; background: #99afff }
-    .peak { background: #395de5 }
+    .bar { width: 64%; max-width: 47px; border-radius: 6px 6px 0 0 }
     .value, .grade { position: absolute; font-size: .89rem; font-weight: 600 }
     .value { margin-bottom: 6px }
     .grade { top: calc(100% + 10px); color: var(--muted) }
@@ -88,10 +86,9 @@
       grid-template-columns: minmax(0, 1.9fr) 1fr 48px; gap: 10px; align-items: center;
       padding: 9px; border-radius: 7px; overflow-wrap: anywhere }
     #subjects button:hover { background: #f4f6fa }
-    #subjects [aria-pressed=true] { background: var(--tint); color: var(--blue); font-weight: 650 }
+    #subjects [aria-pressed=true] { background: var(--tint); color: var(--accent); font-weight: 650 }
     .track, .track i { height: 7px; display: block; border-radius: 10px; background: #e9eef6 }
-    .track i { background: #99afff }
-    [aria-pressed=true] .track i { background: var(--blue) }
+    [aria-pressed=true] .track i { background: var(--accent) }
     #subjects b { font-weight: 600; text-align: right }
     details { padding: 17px 23px; margin-bottom: 32px; font-size: .94rem }
     summary { cursor: pointer; font-weight: 600 }
@@ -105,9 +102,6 @@
     }
     @media(max-width: 650px) {
       :root { --gap: 12px }
-      header .wrap { height: 64px }
-      .brand { font-size: 1.18rem; gap: 6px }
-      .brand svg { width: 28px; height: 28px }
       #download, #upload { font-size: .82rem; padding: 10px 11px; gap: 6px }
       header .extra { display: none }
       header .row { gap: 5px }
@@ -133,13 +127,10 @@
 <body>
   <header>
     <div class="wrap between">
-      <strong class="row brand">
-        <svg viewBox="0 0 36 36" aria-hidden="true">
-          <rect width="36" height="36" rx="10" fill="currentColor" stroke="none"/>
-          <path d="M10 25v-6m8 6V10m8 15V15" stroke-width="4"/>
-        </svg>
-        Gradebook
-      </strong>
+      <div class="row brand" id="brand">
+        <img src="{{KVS_LOGO}}" alt="KVS" width="86" height="69">
+        <div><span lang="hi">केन्द्रीय विद्यालय संगठन</span><strong>Kendriya Vidyalaya Sangathan</strong></div>
+      </div>
       <div class="row">
         <span class="row privacy">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
@@ -282,13 +273,14 @@
       <p>Student records and edits stay in this tab. Export students to keep a copy before reloading.
         Download CSV in the header exports a subject summary only.</p>
     </details>
+    <footer>KV Gradebook · Independent student project by Navish Bharti</footer>
   </main>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <form id="preferences">
       <div class="between"><h2 id="settingsTitle">Customize dashboard</h2><button type="button" class="close" aria-label="Close settings">×</button></div>
       <div class="formgrid">
         <label>Report title<input id="titleInput" maxlength="65" required></label>
-        <label>Accent<select id="accent"><option value="#3155da">Cobalt</option><option value="#087768">Teal</option><option value="#6e43bd">Violet</option><option value="#b03359">Rose</option><option value="#9a5014">Amber</option></select></label>
+        <label>Theme<select id="accent"><option value="#603132">KVS · Maroon &amp; gold</option><option value="#3155da">Cobalt</option><option value="#087768">Teal</option><option value="#6e43bd">Violet</option><option value="#b03359">Rose</option><option value="#9a5014">Amber</option></select></label>
         <label>Pass mark<input id="pass" type="number" required min="0" max="100"></label>
         <label>Mark range size<select id="interval"><option>10</option><option>20</option><option>25</option><option>50</option></select></label>
       </div>
@@ -301,7 +293,8 @@
     </form>
   </dialog>
   <dialog id="profile" aria-labelledby="personName">
-    <div class="between"><span class="sub" id="profileTitle"></span><button class="close" aria-label="Close report">×</button></div>
+    <div class="between" id="profileHeader"><button class="close" aria-label="Close report">×</button></div>
+    <span class="sub" id="profileTitle"></span>
     <h2 id="personName"></h2><p class="sub" id="identity"></p>
     <div id="indicators"></div>
     <div class="between"><h3>Subject scores</h3><label class="row">Compare with<select id="benchmark"></select></label></div>

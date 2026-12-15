@@ -1,4 +1,4 @@
-# Gradebook · CBSE Class 10 result analysis
+# KV Gradebook · CBSE Class 10 result analysis
 
 Turn an Excel or CSV mark sheet into an interactive class dashboard. Select a grade to see who earned it, open an individual report, and compare that student's marks with a classmate or the class average.
 
@@ -76,3 +76,5 @@ The notebook and initial report use [`analysis.py`](analysis.py). A local [worke
 Run `python -m unittest -v` to check both input formats, optional subjects, invalid data and report contents. For the browser test, first run `python -m pip install playwright` and `python -m playwright install chromium --only-shell`. GitHub Actions runs these tests and publishes the sample report from `main`.
 
 This began as a school group assignment. I wrote most of the original notebook and later expanded it into a reusable analysis tool.
+
+The default theme uses the [Kendriya Vidyalaya Sangathan emblem](https://cdnbbsr.s3waas.gov.in/s32d2ca7eedf739ef4c3800713ec482e1a/uploads/2023/04/2023042118.svg) and the maroon and gold palette from the [KVS visual identity guide](https://cdnbbsr.s3waas.gov.in/s32d2ca7eedf739ef4c3800713ec482e1a/uploads/2026/02/2026022745.pdf). The emblem is embedded for offline viewing and printing. Choose **Customize → Theme** to change the colours.

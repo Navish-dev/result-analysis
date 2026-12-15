@@ -1,6 +1,7 @@
 """Analyse a CBSE-style Class 10 mark sheet without exporting student records."""
 
 import argparse
+import base64
 import json
 import re
 from pathlib import Path
@@ -82,6 +83,8 @@ def render_report(summary, *, sample=False, students=None):
     payload = {**summary, "sample": sample, "sheet": students}
     data = json.dumps(payload, allow_nan=False).replace("<", r"\u003c")
     template = (ROOT / "report.html").read_text(encoding="utf-8")
+    logo = base64.b64encode((ROOT / "kvs.svg").read_bytes()).decode("ascii")
+    template = template.replace("{{KVS_LOGO}}", "data:image/svg+xml;base64," + logo)
     parsers = (ROOT / "vendor" / "parsers.min.js").read_text(encoding="utf-8")
     worker = (ROOT / "import-worker.js").read_text(encoding="utf-8")
     template = template.replace("{{IMPORT_WORKER}}", parsers + "\n" + worker)
